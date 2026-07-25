@@ -12,15 +12,20 @@ import { Lobby } from "@/components/Lobby";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CodeBadge } from "@/components/CodeBadge";
 import { GameSettingsModal } from "@/components/GameSettingsModal";
+import { PlayerAvatar } from "@/components/PlayerAvatar";
+import { WakeLockToggle } from "@/components/WakeLockToggle";
 import { WinnerCelebration } from "@/components/WinnerCelebration";
 import { RoundModal } from "./RoundModal";
 import { getTotals, isGameOver } from "@/features/universal/utils";
+import { computeRanks } from "@/lib/ranking";
 import type {
   DeviceMode,
   UniversalRound,
   UniversalState,
   WriteMode,
 } from "@/types/gameTypes";
+
+const medals = ["\u{1F947}", "\u{1F948}", "\u{1F949}"];
 
 export default function UniversalGame({
   params,
@@ -70,10 +75,20 @@ export default function UniversalGame({
       return [];
     }
 
+    // "lowest" dreht die Rangfolge um: wenigste Punkte stehen vorn.
+    const factor = state.scoreDirection === "lowest" ? -1 : 1;
+
     return [...state.players].sort(
-      (left, right) => (totals[right.id] ?? 0) - (totals[left.id] ?? 0),
+      (left, right) =>
+        factor * ((totals[right.id] ?? 0) - (totals[left.id] ?? 0)),
     );
   }, [state, totals]);
+
+  // Ränge mit Gleichstand-Behandlung (1224), passend zur sortierten Liste.
+  const leaderboardRanks = useMemo(
+    () => computeRanks(rankedPlayers.map((player) => totals[player.id] ?? 0)),
+    [rankedPlayers, totals],
+  );
 
   const leader = rankedPlayers[0] ?? null;
   const targetLeader =
@@ -339,6 +354,7 @@ export default function UniversalGame({
               {"⚙️"}
             </button>
           ) : null}
+          <WakeLockToggle />
           <ThemeToggle />
         </div>
       </div>
@@ -422,7 +438,7 @@ export default function UniversalGame({
       style={gameThemes.universal.style}
       className="bg-(--sf-bg) px-3 sm:px-6 py-4 min-h-screen text-(--sf-text-strong)"
     >
-      <div className="mx-auto max-w-5xl">
+      <div className={`mx-auto max-w-5xl ${canAddRound ? "pb-28" : ""}`}>
         {header(t.universal.tag, t.wizard.scoreTable)}
 
         {!canWrite ? (
@@ -449,20 +465,60 @@ export default function UniversalGame({
           </button>
         ) : null}
 
-        {/* TOTALS */}
-        <section className="gap-2 grid grid-cols-2 sm:grid-cols-4 mb-4">
-          {rankedPlayers.map((player) => (
-            <div
-              key={player.id}
-              className="bg-(--sf-surface-2)/90 p-3 border border-(--sf-text)/10 rounded-lg min-w-0"
-              style={{ boxShadow: `inset 4px 0 0 ${player.color}` }}
-            >
-              <p className="text-(--sf-text-muted) text-sm truncate">{player.name}</p>
-              <p className="mt-1 font-black text-2xl">
-                {totals[player.id] ?? 0}
-              </p>
-            </div>
-          ))}
+        {/* LEADERBOARD */}
+        <section className="bg-(--sf-surface-2)/90 mb-4 p-4 border border-(--accent)/20 rounded-lg">
+          <h2 className="mb-3 font-black text-xl">{t.universal.leaderboard}</h2>
+
+          {/* Top 3 groß */}
+          <ol className="space-y-2">
+            {rankedPlayers.slice(0, 3).map((player, index) => (
+              <li
+                key={player.id}
+                className="flex items-center gap-3 bg-(--sf-surface) px-3 py-3 border border-(--sf-text)/10 rounded-lg min-w-0"
+                style={{ boxShadow: `inset 5px 0 0 ${player.color}` }}
+              >
+                <span className="flex-none w-8 text-2xl text-center">
+                  {medals[(leaderboardRanks[index] ?? index + 1) - 1] ??
+                    `${leaderboardRanks[index] ?? index + 1}.`}
+                </span>
+                <PlayerAvatar color={player.color} size="lg" />
+                <span className="flex-1 min-w-0 font-bold text-lg truncate">
+                  {player.name}
+                </span>
+                <span className="flex-none font-black text-3xl">
+                  {totals[player.id] ?? 0}
+                </span>
+              </li>
+            ))}
+          </ol>
+
+          {/* Restliche Spieler klein nebeneinander */}
+          {rankedPlayers.length > 3 ? (
+            <ol className="gap-2 grid grid-cols-2 sm:grid-cols-3 mt-2">
+              {rankedPlayers.slice(3).map((player, index) => {
+                const rank = leaderboardRanks[index + 3] ?? index + 4;
+
+                return (
+                  <li
+                    key={player.id}
+                    className="flex items-center gap-2 bg-(--sf-surface) px-2.5 py-2 border border-(--sf-text)/10 rounded-lg min-w-0"
+                    style={{ boxShadow: `inset 4px 0 0 ${player.color}` }}
+                  >
+                    <span className="flex-none w-5 font-black text-(--sf-text-subtle) text-sm text-center">
+                      {rank}.
+                    </span>
+                    <PlayerAvatar color={player.color} size="sm" />
+                    <span className="flex-1 min-w-0 font-bold text-sm truncate">
+                      {player.name}
+                    </span>
+                    <span className="flex-none font-black text-lg">
+                      {totals[player.id] ?? 0}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : null}
         </section>
 
         {/* ROUNDS */}
@@ -479,15 +535,6 @@ export default function UniversalGame({
                 </span>
               ) : null}
             </h2>
-            {canAddRound ? (
-              <button
-                onClick={openNewRound}
-                className="bg-(--accent) px-4 py-2 rounded-md font-black text-(--on-accent) text-sm"
-                type="button"
-              >
-                {t.universal.newRound}
-              </button>
-            ) : null}
           </div>
 
           {rounds.length === 0 ? (
@@ -505,11 +552,10 @@ export default function UniversalGame({
                         key={player.id}
                         className="py-2 pr-3 font-semibold text-right"
                       >
-                        <span
-                          className="inline-block mr-1 rounded-full w-2 h-2"
-                          style={{ backgroundColor: player.color }}
-                        />
-                        {player.name}
+                        <span className="inline-flex items-center gap-1.5">
+                          <PlayerAvatar color={player.color} size="sm" />
+                          {player.name}
+                        </span>
                       </th>
                     ))}
                   </tr>
@@ -570,6 +616,21 @@ export default function UniversalGame({
           )
         ) : null}
       </div>
+
+      {/* Fixierte Aktionsleiste am unteren Rand */}
+      {canAddRound ? (
+        <div className="right-0 bottom-0 left-0 z-30 fixed bg-(--sf-bg)/95 backdrop-blur px-3 sm:px-6 py-3 border-(--sf-text)/10 border-t">
+          <div className="mx-auto max-w-5xl">
+            <button
+              onClick={openNewRound}
+              className="bg-(--accent) px-5 py-4 rounded-lg w-full font-black text-(--on-accent)"
+              type="button"
+            >
+              {t.universal.newRound}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {isModalOpen ? (
         <RoundModal

@@ -94,15 +94,13 @@ export function WinnerCelebration({
 
     setBusy(true);
     try {
-      const shareStandings: ShareStanding[] = standings
-        .slice(0, 6)
-        .map((entry, index) => ({
-          rank: ranks[index],
-          name: entry.name,
-          color: entry.color,
-          score: String(entry.score),
-          detail: entry.detail,
-        }));
+      const shareStandings: ShareStanding[] = standings.map((entry, index) => ({
+        rank: ranks[index],
+        name: entry.name,
+        color: entry.color,
+        score: String(entry.score),
+        detail: entry.detail,
+      }));
 
       const gameUrl =
         typeof window !== "undefined" ? window.location.href : undefined;

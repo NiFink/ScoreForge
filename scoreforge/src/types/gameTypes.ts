@@ -160,6 +160,9 @@ export type BinokelParty = {
 // "target" = bis Zielpunktzahl, "rounds" = feste Rundenzahl, "none" = offen
 export type UniversalEndCondition = "target" | "rounds" | "none";
 
+// Wer gewinnt: "highest" = meiste Punkte (Standard), "lowest" = wenigste Punkte
+export type UniversalScoreDirection = "highest" | "lowest";
+
 // Punkte pro Spieler in einer Runde (null = noch nicht eingetragen)
 export type UniversalRound = Record<string, number | null>;
 
@@ -170,6 +173,8 @@ export type UniversalState = BaseGameState & {
   // Nur bei endCondition "target" bzw. "rounds" gesetzt
   targetScore?: number;
   maxRounds?: number;
+  // Ranglisten-Richtung; fehlt bei Altspielen -> als "highest" behandeln.
+  scoreDirection?: UniversalScoreDirection;
   rounds: UniversalRound[];
 };
 

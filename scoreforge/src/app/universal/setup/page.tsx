@@ -19,6 +19,7 @@ import type {
   DeviceMode,
   Player,
   UniversalEndCondition,
+  UniversalScoreDirection,
   UniversalState,
   WriteMode,
 } from "@/types/gameTypes";
@@ -39,6 +40,8 @@ export default function UniversalSetup() {
   const [writeMode, setWriteMode] = useState<WriteMode>("host");
   const [endCondition, setEndCondition] =
     useState<UniversalEndCondition>("target");
+  const [scoreDirection, setScoreDirection] =
+    useState<UniversalScoreDirection>("highest");
   const [targetScore, setTargetScore] = useState(100);
   const [maxRounds, setMaxRounds] = useState(10);
   const [players, setPlayers] = useState<Player[]>(() => createPlayers(4));
@@ -71,6 +74,23 @@ export default function UniversalSetup() {
     },
   ];
 
+  const winnerOptions: {
+    value: UniversalScoreDirection;
+    label: string;
+    hint: string;
+  }[] = [
+    {
+      value: "highest",
+      label: t.universal.winnerHighest,
+      hint: t.universal.winnerHighestHint,
+    },
+    {
+      value: "lowest",
+      label: t.universal.winnerLowest,
+      hint: t.universal.winnerLowestHint,
+    },
+  ];
+
   const updatePlayer = (i: number, key: "name" | "color", value: string) => {
     setPlayers((current) =>
       current.map((player, index) =>
@@ -100,6 +120,7 @@ export default function UniversalSetup() {
         deviceMode,
         writeMode,
         endCondition,
+        scoreDirection,
         targetScore: endCondition === "target" ? targetScore : undefined,
         maxRounds: endCondition === "rounds" ? maxRounds : undefined,
         players: cleanPlayers,
@@ -300,6 +321,32 @@ export default function UniversalSetup() {
                   </div>
                 </div>
               ) : null}
+            </div>
+
+            {/* WINNER DIRECTION */}
+            <div className="mt-5">
+              <label className="font-bold text-(--sf-text) text-sm">
+                {t.universal.winnerLabel}
+              </label>
+              <div className="gap-2 grid grid-cols-2 mt-2">
+                {winnerOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    onClick={() => setScoreDirection(option.value)}
+                    className={`rounded-lg border px-4 py-3 text-left ${
+                      scoreDirection === option.value
+                        ? "border-(--accent) bg-(--accent)/15"
+                        : "border-(--sf-text)/10 bg-(--sf-surface)"
+                    }`}
+                    type="button"
+                  >
+                    <span className="block font-bold">{option.label}</span>
+                    <span className="block mt-0.5 text-(--sf-text-subtle) text-xs">
+                      {option.hint}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* MODES */}

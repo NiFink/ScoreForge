@@ -164,9 +164,19 @@ export async function renderShareCard(data: ShareCardData): Promise<Blob> {
   const listTop = titleY + 30;
   const listX = 72;
   const listW = WIDTH - 144;
-  const rowH = 108;
-  const shown = data.standings.slice(0, 6);
-  const listH = 96 + shown.length * rowH;
+  // Alle Spieler anzeigen; Zeilenhöhe (und Schrift) schrumpfen bei Bedarf,
+  // damit auch große Runden komplett ins Bild passen.
+  const shown = data.standings;
+  const headerH = 96; // Label-Zeile oben in der Karte
+  const cardBottomMax = HEIGHT - 100; // Platz für den Footer unten lassen
+  const availForRows = cardBottomMax - (listTop + headerH) - 24;
+  // min(108, ...) garantiert, dass listH = headerH + N*rowH nie über die
+  // verfügbare Höhe hinauswächst -> alle Spieler passen ins Bild.
+  const rowH =
+    shown.length > 0 ? Math.min(108, availForRows / shown.length) : 108;
+  // Schrift/Größen skalieren mit der Zeilenhöhe (bei wenigen Spielern = 1).
+  const s = Math.min(1, rowH / 108);
+  const listH = headerH + shown.length * rowH;
 
   ctx.fillStyle = "#14222b";
   roundRect(ctx, listX, listTop, listW, listH, 32);
@@ -183,7 +193,7 @@ export async function renderShareCard(data: ShareCardData): Promise<Blob> {
 
   const medals = ["🥇", "🥈", "🥉"];
   shown.forEach((entry, index) => {
-    const rowY = listTop + 96 + index * rowH;
+    const rowY = listTop + headerH + index * rowH;
     if (index > 0) {
       ctx.strokeStyle = "#ffffff10";
       ctx.beginPath();
@@ -198,55 +208,48 @@ export async function renderShareCard(data: ShareCardData): Promise<Blob> {
     ctx.textAlign = "center";
     ctx.fillStyle = "#d8d3bd";
     if (entry.rank <= 3) {
-      ctx.font = `54px ${FONT}`;
+      ctx.font = `${54 * s}px ${FONT}`;
       ctx.fillText(medals[entry.rank - 1], listX + 76, centerY);
     } else {
-      ctx.font = `800 40px ${FONT}`;
+      ctx.font = `800 ${40 * s}px ${FONT}`;
       ctx.fillText(String(entry.rank), listX + 76, centerY);
     }
 
     // Farbpunkt
     ctx.fillStyle = entry.color;
     ctx.beginPath();
-    ctx.arc(listX + 148, centerY, 16, 0, Math.PI * 2);
+    ctx.arc(listX + 148, centerY, 16 * s, 0, Math.PI * 2);
     ctx.fill();
 
     // Name
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffffff";
-    ctx.font = `800 44px ${FONT}`;
+    ctx.font = `800 ${44 * s}px ${FONT}`;
     const nameX = listX + 180;
     const scoreW = 220;
     ctx.fillText(
       truncate(ctx, entry.name, listW - (nameX - listX) - scoreW),
       nameX,
-      entry.detail ? centerY - 16 : centerY,
+      entry.detail ? centerY - 16 * s : centerY,
     );
     if (entry.detail) {
       ctx.fillStyle = "#9fc9d5";
-      ctx.font = `600 26px ${FONT}`;
-      ctx.fillText(entry.detail, nameX, centerY + 22);
+      ctx.font = `600 ${26 * s}px ${FONT}`;
+      ctx.fillText(entry.detail, nameX, centerY + 22 * s);
     }
 
     // Score
     ctx.textAlign = "right";
     ctx.fillStyle = data.accentColor;
-    ctx.font = `900 48px ${FONT}`;
+    ctx.font = `900 ${48 * s}px ${FONT}`;
     ctx.fillText(entry.score, listX + listW - 44, centerY);
   });
 
-  // Footer
+  // Footer (kein Link mehr im Bild — der wird nur noch im Teilen-Text mitgegeben)
   ctx.textAlign = "center";
   ctx.fillStyle = "#5f7f92";
   ctx.font = `600 28px ${FONT}`;
-  ctx.fillText(data.footer, WIDTH / 2, data.url ? HEIGHT - 76 : HEIGHT - 48);
-
-  // Link zum Spiel — bleibt so auch am Bild selbst erhalten.
-  if (data.url) {
-    ctx.fillStyle = data.accent2Color;
-    ctx.font = `700 26px ${FONT}`;
-    ctx.fillText(truncate(ctx, data.url, WIDTH - 160), WIDTH / 2, HEIGHT - 38);
-  }
+  ctx.fillText(data.footer, WIDTH / 2, HEIGHT - 48);
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
