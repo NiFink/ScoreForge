@@ -11,8 +11,10 @@ import { format, useI18n } from "@/lib/i18n";
 import { baseColorOptions } from "@/lib/colors";
 import { Lobby } from "@/components/Lobby";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { WakeLockToggle } from "@/components/WakeLockToggle";
 import { CodeBadge } from "@/components/CodeBadge";
 import { GameSettingsModal } from "@/components/GameSettingsModal";
+import { GameSkeleton } from "@/components/GameSkeleton";
 import { WinnerCelebration } from "@/components/WinnerCelebration";
 import { computeRankMap, computeRanks } from "@/lib/ranking";
 import { StartCounterModal } from "./StartCounterModal";
@@ -297,21 +299,7 @@ export default function DoomlingsGame({
   }
 
   if (!game || !state) {
-    return (
-      <main style={gameThemes.doomlings.style} className="place-items-center grid bg-(--sf-bg) px-4 min-h-screen text-(--sf-text-strong)">
-        <div className="text-center">
-          <Image
-            src="/Logo.png"
-            alt="ScoreForge Logo"
-            width={96}
-            height={96}
-            loading="eager"
-            className="mx-auto mb-4 rounded-lg w-20 h-20 object-cover"
-          />
-          <p className="text-(--sf-text-muted)">{t.doomlings.loadingGame}</p>
-        </div>
-      </main>
-    );
+    return <GameSkeleton gameType="doomlings" />;
   }
 
   const header = (tag: string, title: string) => (
@@ -336,6 +324,7 @@ export default function DoomlingsGame({
               {"⚙️"}
             </button>
           ) : null}
+          <WakeLockToggle />
           <ThemeToggle />
         </div>
       </div>

@@ -10,8 +10,10 @@ import { useGame } from "@/lib/useGame";
 import { format, useI18n } from "@/lib/i18n";
 import { Lobby } from "@/components/Lobby";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { WakeLockToggle } from "@/components/WakeLockToggle";
 import { CodeBadge } from "@/components/CodeBadge";
 import { GameSettingsModal } from "@/components/GameSettingsModal";
+import { GameSkeleton } from "@/components/GameSkeleton";
 import { WinnerCelebration } from "@/components/WinnerCelebration";
 import { MeldReference } from "./MeldReference";
 import { RoundModal } from "./RoundModal";
@@ -22,6 +24,7 @@ import type {
   WriteMode,
 } from "@/types/gameTypes";
 import {
+  CONCEDE_BONUS,
   getBinokelTotals,
   getParties,
   isRoundComplete,
@@ -241,21 +244,7 @@ export default function BinokelGame({
   }
 
   if (!game || !state) {
-    return (
-      <main style={gameThemes.binokel.style} className="place-items-center grid bg-(--sf-bg) px-4 min-h-screen text-(--sf-text-strong)">
-        <div className="text-center">
-          <Image
-            src="/Logo.png"
-            alt="ScoreForge Logo"
-            width={96}
-            height={96}
-            loading="eager"
-            className="mx-auto mb-4 rounded-lg w-20 h-20 object-cover"
-          />
-          <p className="text-(--sf-text-muted)">{t.binokel.loadingGame}</p>
-        </div>
-      </main>
-    );
+    return <GameSkeleton gameType="binokel" />;
   }
 
   const header = (tag: string, title: string) => (
@@ -280,6 +269,7 @@ export default function BinokelGame({
               {"⚙️"}
             </button>
           ) : null}
+          <WakeLockToggle />
           <ThemeToggle />
         </div>
       </div>
@@ -363,9 +353,11 @@ export default function BinokelGame({
     );
   }
 
+  const canAddRound = canWrite && !!state;
+
   return (
     <main style={gameThemes.binokel.style} className="bg-(--sf-bg) px-3 sm:px-6 py-4 min-h-screen text-(--sf-text-strong)">
-      <div className="mx-auto max-w-5xl">
+      <div className={`mx-auto max-w-5xl ${canAddRound ? "pb-28" : ""}`}>
         {header(t.binokel.tag, t.wizard.scoreTable)}
 
         {!canWrite ? (
@@ -412,15 +404,6 @@ export default function BinokelGame({
         <section className="bg-(--sf-surface-2)/90 p-4 border border-(--accent)/20 rounded-lg">
           <div className="flex justify-between items-center mb-4">
             <h2 className="font-black text-xl">{t.binokel.roundsHeader}</h2>
-            {canWrite ? (
-              <button
-                onClick={openNewRound}
-                className="bg-(--accent) px-4 py-2 rounded-md font-black text-(--on-accent) text-sm"
-                type="button"
-              >
-                {t.binokel.newRound}
-              </button>
-            ) : null}
           </div>
 
           {rounds.length === 0 ? (
@@ -467,23 +450,35 @@ export default function BinokelGame({
                     // bei Sonderspiel/Abgeben gibt es keine Stichwertung.
                     const showBreakdown =
                       complete && !round.special && !round.conceded;
-                    const roundTricksSum = parties.reduce(
-                      (sum, party) => sum + (round.tricks[party.id] ?? 0),
-                      0,
-                    );
 
                     return (
                       <Fragment key={index}>
+                      {/* KONTEXT: Rundennummer, Spielmacher & Gebot */}
                       <tr
                         onClick={() => openExistingRound(index)}
                         className={`border-t border-(--sf-text)/10 ${
                           canWrite ? "cursor-pointer hover:bg-(--sf-surface)" : ""
                         }`}
                       >
-                        <td className="py-3 pr-3 font-black">{index + 1}</td>
-                        <td className="py-3 pr-3">
+                        <td
+                          className="pt-3 pr-3 pl-2 font-black"
+                          style={
+                            bidderParty
+                              ? {
+                                  boxShadow: `inset 3px 0 0 ${bidderParty.color}`,
+                                }
+                              : undefined
+                          }
+                        >
+                          {index + 1}
+                        </td>
+                        <td className="pt-3 pr-3">
                           {bidderParty ? (
                             <>
+                              <span
+                                className="inline-block mr-1 rounded-full w-2 h-2"
+                                style={{ backgroundColor: bidderParty.color }}
+                              />
                               <span className="font-bold">
                                 {bidderParty.name}
                               </span>
@@ -519,9 +514,7 @@ export default function BinokelGame({
                                 </span>
                               ) : bidderFailed ? (
                                 <span className="block text-[#ef5b2a] text-xs">
-                                  {format(t.binokel.bidFailed, {
-                                    bid: round.bid ?? 0,
-                                  })}
+                                  {t.binokel.bidFailed}
                                 </span>
                               ) : null}
                             </>
@@ -531,63 +524,182 @@ export default function BinokelGame({
                             </span>
                           )}
                         </td>
-                        {parties.map((party) => {
-                          const result = results?.[party.id];
-
-                          return (
-                            <td
-                              key={party.id}
-                              className={`py-3 pr-3 text-right font-black ${
-                                result && result.points < 0
-                                  ? "text-[#ef5b2a]"
-                                  : ""
-                              }`}
-                            >
-                              {result
-                                ? result.points
-                                : (round.tricks[party.id] ??
-                                    round.melds[party.id] ??
-                                    "-")}
-                            </td>
-                          );
-                        })}
+                        {parties.map((party) => (
+                          <td key={party.id} className="pt-3 pr-3" />
+                        ))}
                       </tr>
-                      {/* ZWISCHENSTAND: Meldung + Stiche der Runde, kumulierter Stand */}
-                      <tr
-                        onClick={() => openExistingRound(index)}
-                        className={`text-xs text-(--sf-text-subtle) ${
-                          canWrite ? "cursor-pointer hover:bg-(--sf-surface)" : ""
-                        }`}
-                      >
-                        <td className="pb-3 pr-3" />
-                        <td className="pb-3 pr-3">
-                          {showBreakdown ? (
-                            <span
-                              className={
-                                roundTricksSum === 250 ? "" : "text-[#ef5b2a]"
+                      {showBreakdown ? (
+                        <>
+                          {/* GEMELDET */}
+                          <tr
+                            onClick={() => openExistingRound(index)}
+                            className={`text-xs text-(--sf-text-subtle) ${
+                              canWrite
+                                ? "cursor-pointer hover:bg-(--sf-surface)"
+                                : ""
+                            }`}
+                          >
+                            <td
+                              className="py-1 pr-3 pl-2"
+                              colSpan={2}
+                              style={
+                                bidderParty
+                                  ? {
+                                      boxShadow: `inset 3px 0 0 ${bidderParty.color}`,
+                                    }
+                                  : undefined
                               }
                             >
-                              {format(t.binokel.roundTricksSum, {
-                                sum: roundTricksSum,
-                              })}
-                            </span>
-                          ) : null}
+                              {t.binokel.meldedRowLabel}
+                            </td>
+                            {parties.map((party) => {
+                              // Ohne Stich verfällt das Gemeldete — beim
+                              // Spielmacher zusätzlich, wenn er insgesamt
+                              // abgegangen ist (dann zählt sein Gemeldetes
+                              // so oder so nicht).
+                              const isBidder =
+                                party.id === round.bidderPartyId;
+                              const meldsVoided = isBidder
+                                ? bidderFailed
+                                : (round.tricks[party.id] ?? 0) === 0;
+
+                              return (
+                                <td
+                                  key={party.id}
+                                  className={`py-1 pr-3 text-right font-bold ${
+                                    meldsVoided
+                                      ? "text-(--sf-text-subtle) line-through opacity-60"
+                                      : "text-(--sf-text-muted)"
+                                  }`}
+                                >
+                                  {round.melds[party.id] ?? 0}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                          {/* STICHE */}
+                          <tr
+                            onClick={() => openExistingRound(index)}
+                            className={`text-xs text-(--sf-text-subtle) ${
+                              canWrite
+                                ? "cursor-pointer hover:bg-(--sf-surface)"
+                                : ""
+                            }`}
+                          >
+                            <td
+                              className="py-1 pr-3 pl-2"
+                              colSpan={2}
+                              style={
+                                bidderParty
+                                  ? {
+                                      boxShadow: `inset 3px 0 0 ${bidderParty.color}`,
+                                    }
+                                  : undefined
+                              }
+                            >
+                              {t.binokel.tricksRowLabel}
+                            </td>
+                            {parties.map((party) => {
+                              // Auch die Stiche des Spielmachers zählen für
+                              // ihn nicht mehr, wenn er insgesamt abgegangen
+                              // ist — ersetzt durch die Ergebnis-Zeile.
+                              const voided =
+                                bidderFailed &&
+                                party.id === round.bidderPartyId;
+
+                              return (
+                                <td
+                                  key={party.id}
+                                  className={`py-1 pr-3 text-right font-bold ${
+                                    voided
+                                      ? "text-(--sf-text-subtle) line-through opacity-60"
+                                      : "text-(--sf-text-muted)"
+                                  }`}
+                                >
+                                  {round.tricks[party.id] ?? 0}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        </>
+                      ) : null}
+                      {/* ERGEBNIS: Minus fürs Abgehen, Bonus bei Abgabe */}
+                      {!round.special && (bidderFailed || round.conceded) ? (
+                        <tr
+                          onClick={() => openExistingRound(index)}
+                          className={`text-xs text-(--sf-text-subtle) ${
+                            canWrite
+                              ? "cursor-pointer hover:bg-(--sf-surface)"
+                              : ""
+                          }`}
+                        >
+                          <td
+                            className="py-1 pr-3 pl-2"
+                            colSpan={2}
+                            style={
+                              bidderParty
+                                ? {
+                                    boxShadow: `inset 3px 0 0 ${bidderParty.color}`,
+                                  }
+                                : undefined
+                            }
+                          >
+                            {t.binokel.resultStepTitle}
+                          </td>
+                          {parties.map((party) => {
+                            const isBidder =
+                              party.id === round.bidderPartyId;
+                            const content = isBidder
+                              ? `−${round.bid ?? 0}`
+                              : round.conceded
+                                ? `+${CONCEDE_BONUS}`
+                                : "";
+
+                            return (
+                              <td
+                                key={party.id}
+                                className={`py-1 pr-3 text-right font-black ${
+                                  isBidder
+                                    ? "text-[#ef5b2a]"
+                                    : content
+                                      ? "text-[#2aa6c8]"
+                                      : ""
+                                }`}
+                              >
+                                {content}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ) : null}
+                      {/* NEUE SUMME: hebt sich vom Rest der Runde ab */}
+                      <tr
+                        onClick={() => openExistingRound(index)}
+                        className={`bg-(--accent)/10 font-black ${
+                          canWrite
+                            ? "cursor-pointer hover:bg-(--accent)/15"
+                            : ""
+                        }`}
+                      >
+                        <td
+                          className="py-2 pr-3 pl-2 text-(--sf-text-subtle) text-xs"
+                          colSpan={2}
+                          style={
+                            bidderParty
+                              ? {
+                                  boxShadow: `inset 3px 0 0 ${bidderParty.color}`,
+                                }
+                              : undefined
+                          }
+                        >
+                          {t.binokel.newSumRowLabel}
                         </td>
                         {parties.map((party) => (
-                          <td key={party.id} className="pb-3 pr-3 text-right">
-                            {showBreakdown ? (
-                              <span className="block">
-                                {format(t.binokel.subRowBreakdown, {
-                                  melds: round.melds[party.id] ?? 0,
-                                  tricks: round.tricks[party.id] ?? 0,
-                                })}
-                              </span>
-                            ) : null}
-                            <span className="block font-bold text-(--sf-text-muted)">
-                              {format(t.binokel.runningTotalShort, {
-                                total: runningTotals[index]?.[party.id] ?? 0,
-                              })}
-                            </span>
+                          <td
+                            key={party.id}
+                            className="py-2 pr-3 text-(--sf-text-strong) text-right"
+                          >
+                            {runningTotals[index]?.[party.id] ?? 0}
                           </td>
                         ))}
                       </tr>
@@ -608,6 +720,21 @@ export default function BinokelGame({
           </button>
         </section>
       </div>
+
+      {/* Fixierte Aktionsleiste am unteren Rand */}
+      {canAddRound ? (
+        <div className="right-0 bottom-0 left-0 z-30 fixed bg-(--sf-bg)/95 backdrop-blur px-3 sm:px-6 py-3 border-(--sf-text)/10 border-t">
+          <div className="mx-auto max-w-5xl">
+            <button
+              onClick={openNewRound}
+              className="bg-(--accent) px-5 py-4 rounded-lg w-full font-black text-(--on-accent)"
+              type="button"
+            >
+              {t.binokel.newRound}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {isModalOpen ? (
         <RoundModal

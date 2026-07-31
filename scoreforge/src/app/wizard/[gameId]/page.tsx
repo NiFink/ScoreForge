@@ -11,8 +11,10 @@ import { useI18n } from "@/lib/i18n";
 import { baseColorOptions } from "@/lib/colors";
 import { Lobby } from "@/components/Lobby";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { WakeLockToggle } from "@/components/WakeLockToggle";
 import { CodeBadge } from "@/components/CodeBadge";
 import { GameSettingsModal } from "@/components/GameSettingsModal";
+import { GameSkeleton } from "@/components/GameSkeleton";
 import { WinnerCelebration } from "@/components/WinnerCelebration";
 import { CurrentRoundCard } from "./CurrentRoundCard";
 import { GameModal } from "./GameModal";
@@ -513,21 +515,7 @@ export default function WizardGame({
   }
 
   if (!game || !state) {
-    return (
-      <main style={gameThemes.wizard.style} className="place-items-center grid bg-(--sf-bg) px-4 min-h-screen text-(--sf-text-strong)">
-        <div className="text-center">
-          <Image
-            src="/Logo.png"
-            alt="ScoreForge Logo"
-            width={96}
-            height={96}
-            loading="eager"
-            className="mx-auto mb-4 rounded-lg w-20 h-20 object-cover"
-          />
-          <p className="text-(--sf-text-muted)">{t.wizard.loadingGame}</p>
-        </div>
-      </main>
-    );
+    return <GameSkeleton gameType="wizard" />;
   }
 
   if (state.phase === "lobby") {
@@ -555,6 +543,7 @@ export default function WizardGame({
                     {"⚙️"}
                   </button>
                 ) : null}
+                <WakeLockToggle />
                 <ThemeToggle />
               </div>
             </div>
@@ -652,7 +641,8 @@ export default function WizardGame({
                     {"⚙️"}
                   </button>
                 ) : null}
-                <span className="sm:hidden">
+                <span className="flex items-center gap-2 sm:hidden">
+                  <WakeLockToggle />
                   <ThemeToggle />
                 </span>
               </div>
@@ -677,7 +667,8 @@ export default function WizardGame({
             </div>
           </div>
           <div className="flex flex-col items-end gap-2">
-            <span className="hidden sm:block">
+            <span className="hidden sm:flex items-center gap-2">
+              <WakeLockToggle />
               <ThemeToggle />
             </span>
             <div className="gap-2 grid grid-cols-4 text-sm text-center">

@@ -113,6 +113,7 @@ export function Lobby({
                 value={nameDraft}
                 onChange={(event) => setNameDraft(event.target.value)}
                 placeholder={t.lobby.yourName}
+                maxLength={15}
               />
               <button
                 onClick={() => claim(player.id, nameDraft)}

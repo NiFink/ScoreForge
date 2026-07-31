@@ -104,6 +104,10 @@ export function WinnerCelebration({
 
       const gameUrl =
         typeof window !== "undefined" ? window.location.href : undefined;
+      const homeUrl =
+        typeof window !== "undefined"
+          ? `${window.location.origin}/`
+          : undefined;
 
       const blob = await renderShareCard({
         gameLabel,
@@ -118,17 +122,19 @@ export function WinnerCelebration({
         url: gameUrl,
       });
 
-      const shareText = isTie
-        ? format(t.celebration.shareTie, { game: gameLabel })
-        : format(t.celebration.shareText, {
-            name: winner?.name ?? "",
-            game: gameLabel,
-          });
-      // Link zusätzlich im Text — viele Apps übernehmen beim Teilen einer
-      // Bilddatei das separate url-Feld nicht.
+      // Text hält sich an zwei Links: Spiel weiterspielen (Runde erneut
+      // teilen) und zurück zur Startseite — viele Apps übernehmen beim
+      // Teilen einer Bilddatei das separate url-Feld nicht.
       const shareTextWithLink = gameUrl
-        ? `${shareText}\n${gameUrl}`
-        : shareText;
+        ? `${t.celebration.playAgain}\n${gameUrl}${
+            homeUrl ? `\n\n${t.common.toHome}\n${homeUrl}` : ""
+          }`
+        : isTie
+          ? format(t.celebration.shareTie, { game: gameLabel })
+          : format(t.celebration.shareText, {
+              name: winner?.name ?? "",
+              game: gameLabel,
+            });
 
       await shareOrDownloadImage(
         blob,

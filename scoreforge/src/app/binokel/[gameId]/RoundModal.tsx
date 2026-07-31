@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 
 import { format, useI18n } from "@/lib/i18n";
 import type {
@@ -34,6 +34,14 @@ const parseNumber = (value: string): number | null => {
 
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
+};
+
+// Meldungen sind immer positiv — Minus, Plus, Komma & Co. blockieren wir
+// schon beim Tippen, statt erst beim Speichern zu korrigieren.
+const blockNonPositiveKeys = (event: KeyboardEvent<HTMLInputElement>) => {
+  if (["-", "+", "e", "E", ".", ","].includes(event.key)) {
+    event.preventDefault();
+  }
 };
 
 export function RoundModal({
@@ -70,20 +78,47 @@ export function RoundModal({
 
   const isSpecial = draft.special !== null && draft.special !== undefined;
 
-  // Die letzte Partei wird automatisch ausgerechnet: 250 minus die
-  // Augen der anderen. Geht das nicht auf (Summe > 250), lässt sich die
-  // Runde nicht speichern.
-  const lastPartyId = parties[parties.length - 1]?.id;
+  // Eine Partei wird automatisch ausgerechnet: 250 minus die Augen der
+  // anderen. Standardmäßig ist das der Ersteigerer (unten in der Liste);
+  // trägt man aber für ihn manuell etwas ein und lässt stattdessen eine
+  // andere Partei leer, rechnet sich automatisch diese aus — es zählt
+  // immer die Partei, die als einzige noch kein Ergebnis hat.
+  const emptyTrickParties = parties.filter(
+    (party) =>
+      draft.tricks[party.id] === null || draft.tricks[party.id] === undefined,
+  );
+  const fallbackAutoPartyId =
+    draft.bidderPartyId ?? parties[parties.length - 1]?.id ?? null;
+  const autoPartyId =
+    emptyTrickParties.length === 1
+      ? emptyTrickParties[0].id
+      : fallbackAutoPartyId;
   const enteredTricksSum = parties
-    .filter((party) => party.id !== lastPartyId)
+    .filter((party) => party.id !== autoPartyId)
     .reduce((sum, party) => sum + (draft.tricks[party.id] ?? 0), 0);
-  const computedLastTricks = 250 - enteredTricksSum;
-  const tricksValid = computedLastTricks >= 0;
+  const computedAutoTricks = 250 - enteredTricksSum;
+  const tricksValid = computedAutoTricks >= 0;
   const tricksSum = tricksValid ? 250 : enteredTricksSum;
+
+  // Ersteigerer steht beim Stiche-Eintragen ganz unten in der Liste.
+  const tricksOrderedParties = draft.bidderPartyId
+    ? [
+        ...parties.filter((party) => party.id !== draft.bidderPartyId),
+        ...parties.filter((party) => party.id === draft.bidderPartyId),
+      ]
+    : parties;
 
   const bidderParty = parties.find(
     (party) => party.id === draft.bidderPartyId,
   );
+
+  // Wie viele Augen braucht der Spielmacher noch im Stich, um mit seinem
+  // Gemeldeten auf sein Gebot zu kommen?
+  const bidderMelds = draft.bidderPartyId
+    ? (draft.melds[draft.bidderPartyId] ?? 0)
+    : 0;
+  const minTricksNeeded =
+    draft.bid !== null ? Math.max(0, draft.bid - bidderMelds) : null;
 
   // Gebote nur in Zehnerschritten – 285/287 gibt es nicht.
   const setBid = (value: number) => {
@@ -180,12 +215,13 @@ export function RoundModal({
           roundToTens(draft.melds[party.id] ?? 0),
         ]),
       ),
-      // Stiche auf Zehner runden; die letzte Partei ergibt sich aus 250 − Rest.
+      // Stiche auf Zehner runden; die automatisch berechnete Partei ergibt
+      // sich aus 250 − Rest.
       tricks: Object.fromEntries(
         parties.map((party) => [
           party.id,
-          party.id === lastPartyId
-            ? Math.max(0, computedLastTricks)
+          party.id === autoPartyId
+            ? Math.max(0, computedAutoTricks)
             : roundToTens(draft.tricks[party.id] ?? 0),
         ]),
       ),
@@ -482,14 +518,14 @@ export function RoundModal({
                       className="flex items-center gap-3 bg-(--sf-bg) p-3 border border-(--sf-text)/10 rounded-lg"
                       style={{ boxShadow: `inset 4px 0 0 ${party.color}` }}
                     >
-                      <p className="flex-1 font-bold truncate">
-                        {party.name}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold truncate">{party.name}</p>
                         {draft.bidderPartyId === party.id ? (
-                          <span className="block font-normal text-(--accent) text-xs">
+                          <p className="mt-0.5 font-normal text-(--accent) text-xs">
                             {t.binokel.bidder} · {draft.bid ?? 0}
-                          </span>
+                          </p>
                         ) : null}
-                      </p>
+                      </div>
                       {easyMode ? (
                         <button
                           onClick={() => setCalcPartyId(party.id)}
@@ -505,14 +541,18 @@ export function RoundModal({
                         type="number"
                         inputMode="numeric"
                         step={10}
+                        min={0}
                         value={draft.melds[party.id] ?? ""}
-                        onChange={(event) =>
-                          setPartyValue(
-                            "melds",
-                            party.id,
-                            parseNumber(event.target.value),
-                          )
-                        }
+                        onKeyDown={blockNonPositiveKeys}
+                        onChange={(event) => {
+                          const parsed = parseNumber(event.target.value);
+
+                          if (parsed !== null && parsed < 0) {
+                            return;
+                          }
+
+                          setPartyValue("melds", party.id, parsed);
+                        }}
                         onBlur={() => {
                           const value = draft.melds[party.id];
 
@@ -565,12 +605,12 @@ export function RoundModal({
             </p>
 
             <p className="mt-1 text-(--sf-text-subtle) text-xs">
-              {t.binokel.meldTensNote}
+              {t.binokel.tricksRoundingNote}
             </p>
 
             <div className="space-y-2 mt-3">
-              {parties.map((party) => {
-                const isLast = party.id === lastPartyId;
+              {tricksOrderedParties.map((party) => {
+                const isAuto = party.id === autoPartyId;
 
                 return (
                   <div
@@ -578,15 +618,18 @@ export function RoundModal({
                     className="flex items-center gap-3 bg-(--sf-bg) p-3 border border-(--sf-text)/10 rounded-lg"
                     style={{ boxShadow: `inset 4px 0 0 ${party.color}` }}
                   >
-                    <p className="flex-1 font-bold truncate">
-                      {party.name}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold truncate">{party.name}</p>
                       {draft.bidderPartyId === party.id ? (
-                        <span className="block font-normal text-(--accent) text-xs">
+                        <p className="mt-0.5 font-normal text-(--accent) text-xs">
                           {t.binokel.bidder} · {draft.bid ?? 0}
-                        </span>
+                          {minTricksNeeded !== null
+                            ? ` · ${format(t.binokel.minTricksNeeded, { value: minTricksNeeded })}`
+                            : ""}
+                        </p>
                       ) : null}
-                    </p>
-                    {isLast ? (
+                    </div>
+                    {isAuto ? (
                       // Ergibt sich automatisch aus 250 − Rest
                       <div
                         className={`w-24 rounded-md border px-3 py-3 text-center text-lg font-black ${
@@ -596,7 +639,7 @@ export function RoundModal({
                         }`}
                         title="250 − Rest"
                       >
-                        {computedLastTricks}
+                        {computedAutoTricks}
                       </div>
                     ) : (
                       <input

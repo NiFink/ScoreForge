@@ -12,6 +12,7 @@ import { Lobby } from "@/components/Lobby";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CodeBadge } from "@/components/CodeBadge";
 import { GameSettingsModal } from "@/components/GameSettingsModal";
+import { GameSkeleton } from "@/components/GameSkeleton";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { WakeLockToggle } from "@/components/WakeLockToggle";
 import { WinnerCelebration } from "@/components/WinnerCelebration";
@@ -299,24 +300,7 @@ export default function UniversalGame({
   }
 
   if (!game || !state) {
-    return (
-      <main
-        style={gameThemes.universal.style}
-        className="place-items-center grid bg-(--sf-bg) px-4 min-h-screen text-(--sf-text-strong)"
-      >
-        <div className="text-center">
-          <Image
-            src="/Logo.png"
-            alt="ScoreForge Logo"
-            width={96}
-            height={96}
-            loading="eager"
-            className="mx-auto mb-4 rounded-lg w-20 h-20 object-cover"
-          />
-          <p className="text-(--sf-text-muted)">{t.universal.loadingGame}</p>
-        </div>
-      </main>
-    );
+    return <GameSkeleton gameType="universal" />;
   }
 
   const endLabel =

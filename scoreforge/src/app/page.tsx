@@ -1,17 +1,25 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { useI18n } from "@/lib/i18n";
+import { format, useI18n } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AccountButton } from "@/components/AccountButton";
-import { GameTypeGrid } from "@/components/GameTypeGrid";
+import {
+  GameTypeGrid,
+  gameMatchesQuery,
+  useGameCatalog,
+} from "@/components/GameTypeGrid";
 
 export default function Home() {
   const router = useRouter();
   const { t } = useI18n();
+  const [query, setQuery] = useState("");
+  const catalog = useGameCatalog();
+  const hasResults = catalog.some((game) => gameMatchesQuery(game, query));
 
   return (
     <main className="bg-(--sf-bg) min-h-screen text-(--sf-text-strong)">
@@ -48,19 +56,39 @@ export default function Home() {
           {t.home.description}
         </p>
 
-        {/* SCOREBOARDS */}
-        <h2 className="mt-8 font-black text-(--sf-text) text-xl sm:text-2xl">
-          {t.home.scoreboardsTitle}
-        </h2>
+        {/* SUCHE */}
+        <div className="relative mt-6 max-w-sm">
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t.home.searchPlaceholder}
+            className="bg-(--sf-surface) px-4 py-3 border border-(--sf-text)/15 focus:border-(--accent) rounded-lg outline-none w-full text-(--sf-text-strong)"
+            type="search"
+            aria-label={t.home.searchPlaceholder}
+          />
+        </div>
 
-        <GameTypeGrid category="scoreboard" />
+        {!hasResults ? (
+          <p className="mt-8 text-(--sf-text-muted) text-sm">
+            {format(t.home.noResults, { query })}
+          </p>
+        ) : null}
+
+        {/* SCOREBOARDS */}
+        <GameTypeGrid
+          category="scoreboard"
+          title={t.home.scoreboardsTitle}
+          query={query}
+          className="mt-8"
+        />
 
         {/* SPIELE */}
-        <h2 className="mt-10 font-black text-(--sf-text) text-xl sm:text-2xl">
-          {t.home.partyGamesTitle}
-        </h2>
-
-        <GameTypeGrid category="party" />
+        <GameTypeGrid
+          category="party"
+          title={t.home.partyGamesTitle}
+          query={query}
+          className="mt-10"
+        />
 
         {/* JOIN */}
         <div className="bg-(--sf-surface-2)/90 mt-6 p-5 border border-[#2aa6c8]/30 rounded-xl">

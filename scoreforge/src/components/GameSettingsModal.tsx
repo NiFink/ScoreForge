@@ -345,7 +345,7 @@ export function GameSettingsModal({
                   value={nameDraft}
                   onChange={(event) => setNameDraft(event.target.value)}
                   placeholder={t.common.namePlaceholder}
-                  maxLength={30}
+                  maxLength={15}
                 />
                 {nameDraftTaken ? (
                   <p className="mt-1 text-[#ef5b2a] text-xs">

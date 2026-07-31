@@ -11,8 +11,10 @@ import { format, useI18n } from "@/lib/i18n";
 import { Lobby } from "@/components/Lobby";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { WakeLockToggle } from "@/components/WakeLockToggle";
 import { CodeBadge } from "@/components/CodeBadge";
 import { GameSettingsModal } from "@/components/GameSettingsModal";
+import { GameSkeleton } from "@/components/GameSkeleton";
 import { ImposterRevealModal } from "./ImposterRevealModal";
 import { pickRandomImposters, pickRandomWord } from "@/features/partyWords/utils";
 import type { DeviceMode, ImposterState, WriteMode } from "@/types/gameTypes";
@@ -155,24 +157,7 @@ export default function ImposterGame({
   }
 
   if (!game || !state) {
-    return (
-      <main
-        style={gameThemes.imposter.style}
-        className="place-items-center grid bg-(--sf-bg) px-4 min-h-screen text-(--sf-text-strong)"
-      >
-        <div className="text-center">
-          <Image
-            src="/Logo.png"
-            alt="ScoreForge Logo"
-            width={96}
-            height={96}
-            loading="eager"
-            className="mx-auto mb-4 rounded-lg w-20 h-20 object-cover"
-          />
-          <p className="text-(--sf-text-muted)">{t.imposter.loadingGame}</p>
-        </div>
-      </main>
-    );
+    return <GameSkeleton gameType="imposter" />;
   }
 
   const header = (tag: string, title: string) => (
@@ -197,6 +182,7 @@ export default function ImposterGame({
               {"⚙️"}
             </button>
           ) : null}
+          <WakeLockToggle />
           <ThemeToggle />
         </div>
       </div>

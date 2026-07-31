@@ -9,8 +9,10 @@ import { useRouter } from "next/navigation";
 import { useGame } from "@/lib/useGame";
 import { format, useI18n } from "@/lib/i18n";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { WakeLockToggle } from "@/components/WakeLockToggle";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { DeleteGameButton } from "@/components/DeleteGameButton";
+import { GameSkeleton } from "@/components/GameSkeleton";
 import {
   buildSymbolMap,
   evaluateGuess,
@@ -184,14 +186,7 @@ export default function WordleGame({
   }
 
   if (!state || !game) {
-    return (
-      <main
-        style={gameThemes.wordle.style}
-        className="place-items-center grid bg-(--sf-bg) px-4 min-h-screen text-(--sf-text-strong)"
-      >
-        <p className="text-(--sf-text-muted)">{t.wordle.loadingGame}</p>
-      </main>
-    );
+    return <GameSkeleton gameType="wordle" />;
   }
 
   const { solution, guesses, wordLength, maxGuesses, variant, symbolMap } =
@@ -279,6 +274,7 @@ export default function WordleGame({
           </button>
           <div className="flex items-center gap-2">
             <LanguageSwitcher />
+            <WakeLockToggle />
             <ThemeToggle />
           </div>
         </div>

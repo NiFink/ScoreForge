@@ -46,6 +46,7 @@ export function PlayerEditor({
                   onUpdate(index, "name", event.target.value)
                 }
                 placeholder={t.common.namePlaceholder}
+                maxLength={15}
               />
             </div>
             {isDuplicate ? (
