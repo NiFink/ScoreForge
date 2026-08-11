@@ -6,8 +6,11 @@ import { useI18n } from "@/lib/i18n";
 import { gameThemes } from "@/lib/gameThemes";
 
 // "scoreboard" = Spiele mit Punkte-/Wertungsboard, "party" = gesellige
-// Partyspiele ohne mitlaufende Punktetabelle.
-export type GameCategory = "scoreboard" | "party";
+// Partyspiele ohne mitlaufende Punktetabelle, "featured" = eigenständig
+// beworbenes Feature (aktuell nur Olympische Spiele) - läuft NICHT in den
+// beiden Katalog-Grids mit, sondern in einer eigenen News-Kachel auf der
+// Startseite (siehe app/page.tsx), bleibt aber über die Suche auffindbar.
+export type GameCategory = "scoreboard" | "party" | "featured";
 
 export type GameEntry = {
   title: string;
@@ -15,7 +18,81 @@ export type GameEntry = {
   theme: (typeof gameThemes)[keyof typeof gameThemes];
   description: string;
   category: GameCategory;
+  // Zusätzliche Suchbegriffe, unter denen dieses Board gefunden werden soll -
+  // z.B. Spiele ohne eigenen Rechner, die man im Universal-Board zählt.
+  keywords?: string[];
 };
+
+// Spiele, die ScoreForge nicht einzeln abbildet, weil sie alle gleich gezählt
+// werden: Runde für Runde Punkte pro Spieler. Wer danach sucht, landet beim
+// Universal-Board (siehe findUniversalAlias / Suggestion auf der Startseite).
+export const UNIVERSAL_ALIAS_GAMES = [
+  "Uno",
+  "Skyjo",
+  "Phase 10",
+  "Mau-Mau",
+  "Rommé",
+  "Canasta",
+  "Skat",
+  "Schwimmen",
+  "Cabo",
+  "6 nimmt!",
+  "Tichu",
+  "Ligretto",
+  "Elfer raus",
+  "Qwixx",
+  "Rummikub",
+  "Monopoly",
+  "Poker",
+  "Dart",
+];
+
+// Häufige alternative Schreibweisen, damit auch "skijo" oder "mau mau" trifft.
+const ALIAS_SPELLINGS: Record<string, string[]> = {
+  Skyjo: ["skijo", "skiyo"],
+  "Mau-Mau": ["maumau"],
+  Rommé: ["romme", "rommee", "rummy"],
+  "6 nimmt!": ["6nimmt", "sechsnimmt"],
+  "Phase 10": ["phase10"],
+  "Elfer raus": ["elferraus"],
+  Dart: ["darts"],
+};
+
+// Kleinschreibung ohne Akzente/Sonderzeichen - "Rommé" und "romme" sollen
+// dieselbe Suche treffen.
+function normalize(value: string): string {
+  return (
+    value
+      .toLowerCase()
+      // NFD trennt Akzente vom Buchstaben ab; der Filter unten wirft sie
+      // zusammen mit Leer-/Sonderzeichen raus ("Rommé" -> "romme").
+      .normalize("NFD")
+      .replace(/[^a-z0-9]/g, "")
+  );
+}
+
+// Trifft die Suche diesen Begriff? Ab 2 Zeichen, damit nicht jeder einzelne
+// Buchstabe schon ein ganzes Spiel vorschlägt.
+function matchesKeyword(keyword: string, query: string): boolean {
+  const needle = normalize(query);
+
+  if (needle.length < 2) {
+    return false;
+  }
+
+  return [
+    normalize(keyword),
+    ...(ALIAS_SPELLINGS[keyword] ?? []).map(normalize),
+  ].some((term) => term.includes(needle));
+}
+
+// Liefert den Spielnamen, wenn die Suche auf ein "Universal-Spiel" zeigt
+// (z.B. "uno", "skijo") - sonst null.
+export function findUniversalAlias(query: string): string | null {
+  return (
+    UNIVERSAL_ALIAS_GAMES.find((alias) => matchesKeyword(alias, query)) ?? null
+  );
+}
 
 // Zentraler Spielkatalog — von der Startseite (Suche) und diesem Grid
 // gemeinsam genutzt, damit beide dieselbe Liste/Filterlogik sehen.
@@ -50,6 +127,8 @@ export function useGameCatalog(): GameEntry[] {
       theme: gameThemes.universal,
       description: t.home.universalDescription,
       category: "scoreboard",
+      // Wer nach Uno, Skyjo & Co. sucht, soll das Universal-Board finden.
+      keywords: UNIVERSAL_ALIAS_GAMES,
     },
     {
       title: "Kniffel",
@@ -86,7 +165,19 @@ export function useGameCatalog(): GameEntry[] {
       description: t.home.wordleDescription,
       category: "party",
     },
+    {
+      title: t.olympics.tag,
+      href: "/olympics/setup",
+      theme: gameThemes.olympics,
+      description: t.home.olympicsDescription,
+      category: "featured",
+    },
   ];
+}
+
+// Bequemlichkeit für die News-Kachel auf der Startseite.
+export function useFeaturedGame(): GameEntry | undefined {
+  return useGameCatalog().find((game) => game.category === "featured");
 }
 
 export function gameMatchesQuery(game: GameEntry, query: string): boolean {
@@ -98,7 +189,8 @@ export function gameMatchesQuery(game: GameEntry, query: string): boolean {
 
   return (
     game.title.toLowerCase().includes(needle) ||
-    game.description.toLowerCase().includes(needle)
+    game.description.toLowerCase().includes(needle) ||
+    !!game.keywords?.some((keyword) => matchesKeyword(keyword, query))
   );
 }
 

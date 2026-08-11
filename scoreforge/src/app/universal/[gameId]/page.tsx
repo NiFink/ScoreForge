@@ -303,6 +303,12 @@ export default function UniversalGame({
     return <GameSkeleton gameType="universal" />;
   }
 
+  // Als Disziplin einer Olympiade gestartet -> "Zurück" führt zurück zur
+  // Gesamtübersicht statt zur Startseite.
+  const backHref = state.olympics
+    ? `/olympics/${state.olympics.gameId}`
+    : "/";
+
   const endLabel =
     state.endCondition === "target"
       ? t.universal.endTarget
@@ -320,7 +326,7 @@ export default function UniversalGame({
     <header className="mb-5">
       <div className="flex justify-between items-center mb-3">
         <button
-          onClick={() => router.push("/")}
+          onClick={() => router.push(backHref)}
           className="px-3 py-2 border border-(--sf-text)/15 rounded-md text-(--sf-text-muted) text-sm"
           type="button"
         >
@@ -645,6 +651,8 @@ export default function UniversalGame({
           lobbyName={state.lobbyName}
           scoreUnit={t.celebration.pointsLabel}
           onClose={() => setCelebrationDismissed(true)}
+          homeHref={backHref}
+          homeLabel={state.olympics ? t.olympics.backToOverview : undefined}
         />
       ) : null}
     </main>

@@ -97,6 +97,14 @@ export const gameThemes: Record<GameThemeKey, GameTheme> = {
     hex2: "#fbbf24",
     gradient: "bg-linear-to-r from-[#6d28d9] to-[#fde68a]",
   },
+  // Olympia: Gold/Ringe-Blau — Medaillen- und Stadionstimmung
+  olympics: {
+    label: "Olympische Spiele",
+    style: makeStyle("#fbbf24", "#0ea5e9"),
+    hex: "#fbbf24",
+    hex2: "#0ea5e9",
+    gradient: "bg-linear-to-r from-[#f59e0b] to-[#0ea5e9]",
+  },
   // Wördle: Wordle-Grün/Gelb — die klassischen Kachelfarben
   wordle: {
     label: "Wördle",

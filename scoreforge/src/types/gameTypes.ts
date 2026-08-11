@@ -16,7 +16,8 @@ export type GameType =
   | "maexle"
   | "imposter"
   | "whoAmI"
-  | "wordle";
+  | "wordle"
+  | "olympics";
 
 export type BaseGameState = {
   gameType?: GameType;
@@ -36,6 +37,15 @@ export type BaseGameState = {
   // Pausiert: Lobby wird 30 statt 2 Tage aufbewahrt, damit man später
   // weiterspielen kann, ohne dass sie zwischenzeitlich gelöscht wird.
   paused?: boolean;
+  // Gesetzt, wenn dieses Spiel als Disziplin zu einem Olympia-Spiel gehört
+  // (siehe OlympicsState). Das Olympia-Spiel liest das Ergebnis später aus.
+  olympics?: OlympicsLink;
+};
+
+// Rückverweis eines Disziplin-Spiels auf sein Olympia-Spiel.
+export type OlympicsLink = {
+  gameId: string;
+  disciplineIndex: number;
 };
 
 export type GameRecord<S extends BaseGameState = BaseGameState> = {
@@ -119,6 +129,11 @@ export type DoomlingsState = BaseGameState & {
   readyPlayers?: Record<string, boolean>;
   // Enthüllungs-Fortschritt: wie viele Plätze schon aufgedeckt sind.
   revealIndex?: number;
+  // Geheime Wertung: jeder sieht nur seine eigenen Punkte (der Host sieht
+  // alle, weil er für Mitspieler ohne Handy einträgt). Auf einem gemeinsamen
+  // Gerät wird stattdessen reihum per Popup eingetragen. Fehlt bei Altspielen
+  // -> als false behandeln, damit sich deren Ablauf nicht ändert.
+  secretScoring?: boolean;
 };
 
 // --- Binokel ---
@@ -299,6 +314,53 @@ export type WhoAmIState = BaseGameState & {
   // Host hat die Runde manuell beendet, auch wenn noch nicht alle erraten
   // haben (siehe "Runde beenden"-Button).
   roundEnded?: boolean;
+};
+
+// --- Olympische Spiele (Turnier aus mehreren Disziplinen) ---
+//
+// Ein Olympia-Spiel ist eine Klammer um mehrere echte ScoreForge-Spiele: der
+// Host legt vorher die Disziplinen und ihre Reihenfolge fest. Pro Disziplin
+// wird ein eigenes Spiel angelegt (derselbe Spielerkreis, Rückverweis über
+// BaseGameState.olympics), gespielt und danach das Ergebnis zurückgeholt. Aus
+// den Platzierungen gibt es Olympia-Punkte; am Ende steht die Siegerehrung.
+
+// Spielarten, die als Disziplin gewertet werden können. "custom" = ein Spiel
+// ohne ScoreForge-Rechner: die Platzierung wird von Hand eingetragen.
+export type OlympicsDisciplineType =
+  | "wizard"
+  | "doomlings"
+  | "universal"
+  | "kniffel"
+  | "maexle"
+  | "custom";
+
+export type OlympicsDiscipline = {
+  id: string;
+  type: OlympicsDisciplineType;
+  // Freier Anzeigename; bei "custom" der Name des Spiels ("Kicker", "Dart").
+  label?: string;
+  // Angelegtes Disziplin-Spiel (null, solange noch nicht gestartet).
+  gameId?: string | null;
+  // Ergebnis: playerId -> Platz (1 = Sieger, geteilte Plätze möglich).
+  ranks?: Record<string, number> | null;
+  // Vergebene Olympia-Punkte, eingefroren beim Übernehmen des Ergebnisses.
+  points?: Record<string, number> | null;
+  // Rohpunkte aus dem Disziplin-Spiel, rein zur Anzeige (bei "custom" leer).
+  scores?: Record<string, number> | null;
+  done?: boolean;
+};
+
+// "placement" = Platzpunkte (bei n Spielern: n für Platz 1, dann absteigend),
+// "olympic" = feste Tabelle 10/8/6/5/4/3/2/1 unabhängig von der Spielerzahl.
+export type OlympicsScoringMode = "placement" | "olympic";
+
+export type OlympicsState = BaseGameState & {
+  gameType: "olympics";
+  phase: "lobby" | "playing" | "finished";
+  disciplines: OlympicsDiscipline[];
+  // Index der Disziplin, die gerade dran ist.
+  currentIndex: number;
+  scoringMode: OlympicsScoringMode;
 };
 
 // --- Wördle (Wortraten à la Wordle) ---

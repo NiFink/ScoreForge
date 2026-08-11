@@ -15,9 +15,11 @@ import { WakeLockToggle } from "@/components/WakeLockToggle";
 import { CodeBadge } from "@/components/CodeBadge";
 import { GameSettingsModal } from "@/components/GameSettingsModal";
 import { GameSkeleton } from "@/components/GameSkeleton";
+import { ScoreNumberInput } from "@/components/ScoreNumberInput";
 import { WinnerCelebration } from "@/components/WinnerCelebration";
 import { computeRankMap, computeRanks } from "@/lib/ranking";
 import { StartCounterModal } from "./StartCounterModal";
+import { SecretEntryModal } from "./SecretEntryModal";
 import type {
   DeviceMode,
   DoomlingsScores,
@@ -50,6 +52,8 @@ export default function DoomlingsGame({
   const [celebrationDismissed, setCelebrationDismissed] = useState(false);
   const [counterIndexDraft, setCounterIndexDraft] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
+  // Geheime Wertung auf einem Gerät: wer trägt gerade privat ein?
+  const [secretPlayerId, setSecretPlayerId] = useState<string | null>(null);
 
   const {
     game,
@@ -111,6 +115,22 @@ export default function DoomlingsGame({
           [key]: value,
         },
       },
+    }));
+  };
+
+  // Alle Kategorien eines Spielers auf einmal (geheime Eingabe per Popup).
+  const setAllScores = (playerId: string, scores: DoomlingsScores) => {
+    mutateState((current) => ({
+      ...current,
+      scores: { ...current.scores, [playerId]: scores },
+      readyPlayers: { ...current.readyPlayers, [playerId]: true },
+    }));
+  };
+
+  const toggleSecretScoring = () => {
+    mutateState((current) => ({
+      ...current,
+      secretScoring: !current.secretScoring,
     }));
   };
 
@@ -302,11 +322,17 @@ export default function DoomlingsGame({
     return <GameSkeleton gameType="doomlings" />;
   }
 
+  // Als Disziplin einer Olympiade gestartet -> "Zurück" führt zurück zur
+  // Gesamtübersicht statt zur Startseite.
+  const backHref = state.olympics
+    ? `/olympics/${state.olympics.gameId}`
+    : "/";
+
   const header = (tag: string, title: string) => (
     <header className="mb-5">
       <div className="flex justify-between items-center mb-3">
         <button
-          onClick={() => router.push("/")}
+          onClick={() => router.push(backHref)}
           className="px-3 py-2 border border-(--sf-text)/15 rounded-md text-(--sf-text-muted) text-sm"
           type="button"
         >
@@ -456,6 +482,37 @@ export default function DoomlingsGame({
   const isStartCounterModalOpen =
     state.phase === "scoring" && !state.scoringStartPlayerChosen && isHost;
 
+  // Geheime Wertung: jeder sieht nur seine eigenen Punkte. Alte Spiele ohne
+  // das Feld bleiben beim offenen Ablauf.
+  const secretScoring = !!state.secretScoring;
+
+  // Host-Schalter, um die geheime Wertung mitten im Spiel umzustellen.
+  const secretToggle = isHost ? (
+    <button
+      onClick={toggleSecretScoring}
+      className="flex justify-between items-center gap-3 bg-(--sf-surface) mb-4 px-4 py-3 border border-(--sf-text)/10 rounded-md w-full text-left"
+      type="button"
+    >
+      <span>
+        <span className="block font-bold text-sm">
+          {t.doomlings.secretModeLabel}
+        </span>
+        <span className="block mt-0.5 text-(--sf-text-subtle) text-xs">
+          {t.doomlings.secretModeHint}
+        </span>
+      </span>
+      <span
+        className={`flex-none rounded-md px-3 py-1.5 text-xs font-black ${
+          secretScoring
+            ? "bg-(--accent) text-(--on-accent)"
+            : "border border-(--sf-text)/15 text-(--sf-text-muted)"
+        }`}
+      >
+        {secretScoring ? t.doomlings.secretModeOn : t.doomlings.secretModeOff}
+      </span>
+    </button>
+  ) : null;
+
   if (state.phase === "scoring") {
     const orderedPlayers = getCountingOrder(
       state.players,
@@ -490,6 +547,14 @@ export default function DoomlingsGame({
               </p>
             ) : null}
 
+            {secretToggle}
+
+            {secretScoring && !isHost ? (
+              <p className="bg-(--accent)/10 mb-4 px-4 py-3 border border-(--accent)/25 rounded-md text-(--sf-text-subtle) text-sm">
+                {t.doomlings.secretPlayerBanner}
+              </p>
+            ) : null}
+
             <section className="bg-(--sf-surface-2)/90 mb-4 p-4 border border-(--accent)/20 rounded-lg">
               <div className="flex justify-between items-center">
                 <p className="font-bold text-(--sf-text)">
@@ -519,6 +584,9 @@ export default function DoomlingsGame({
             <div className="space-y-3">
               {orderedPlayers.map((player) => {
                 const editable = isHost || player.claimedBy === clientId;
+                // Geheime Wertung: fremde Punkte bleiben verdeckt - nur der
+                // Host sieht alles, weil er für Handy-lose Mitspieler einträgt.
+                const hidden = secretScoring && !editable;
                 const ready = !!state.readyPlayers?.[player.id];
                 const playerScores = getScores(player.id);
 
@@ -536,7 +604,8 @@ export default function DoomlingsGame({
                       <div>
                         <p className="font-bold">{player.name}</p>
                         <p className="text-(--sf-text-subtle) text-xs">
-                          {t.doomlings.subtotal}: {getTotal(player.id)}
+                          {t.doomlings.subtotal}:{" "}
+                          {hidden ? "•••" : getTotal(player.id)}
                         </p>
                       </div>
                       {ready ? (
@@ -553,25 +622,17 @@ export default function DoomlingsGame({
                             {SCORE_KEY_ICONS[key]} {stepLabelMap[key].title}
                           </span>
                           {editable ? (
-                            <input
-                              key={`${key}-${player.id}-${playerScores[key] ?? 0}`}
-                              type="number"
-                              defaultValue={playerScores[key] ?? 0}
-                              onBlur={(event) => {
-                                const next = Number(event.target.value);
-                                const parsed = Number.isFinite(next)
-                                  ? next
-                                  : 0;
-
-                                if (parsed !== (playerScores[key] ?? 0)) {
-                                  setScore(player.id, key, parsed);
-                                }
-                              }}
-                              className="bg-(--sf-bg) mt-1 px-2 py-2 border border-(--sf-text)/10 focus:border-(--accent) rounded-md outline-none w-full font-black text-center"
+                            <ScoreNumberInput
+                              className="mt-1"
+                              value={playerScores[key] ?? 0}
+                              ariaLabel={`${player.name} - ${stepLabelMap[key].title}`}
+                              onCommit={(value) =>
+                                setScore(player.id, key, value ?? 0)
+                              }
                             />
                           ) : (
                             <p className="mt-1 font-black text-center">
-                              {playerScores[key] ?? 0}
+                              {hidden ? "•••" : (playerScores[key] ?? 0)}
                             </p>
                           )}
                         </label>
@@ -633,6 +694,143 @@ export default function DoomlingsGame({
       );
     }
 
+    // deviceMode === "single" + geheime Wertung: das Gerät wandert reihum,
+    // jeder trägt seine Punkte in einem Popup ein - niemand sonst sieht sie.
+    if (secretScoring) {
+      const readyCount = state.players.filter(
+        (player) => state.readyPlayers?.[player.id],
+      ).length;
+      const allReady =
+        state.players.length > 0 && readyCount === state.players.length;
+      const secretPlayer =
+        state.players.find((player) => player.id === secretPlayerId) ?? null;
+
+      return (
+        <main style={gameThemes.doomlings.style} className="bg-(--sf-bg) px-3 sm:px-6 py-4 min-h-screen text-(--sf-text-strong)">
+          <div className="mx-auto max-w-3xl">
+            {header(t.doomlings.scoringTag, t.doomlings.secretEntryTitle)}
+
+            {secretToggle}
+
+            <p className="mb-4 text-(--sf-text-muted) text-sm">
+              {t.doomlings.secretPassHint}
+            </p>
+
+            <section className="bg-(--sf-surface-2)/90 mb-4 p-4 border border-(--accent)/20 rounded-lg">
+              <div className="flex justify-between items-center">
+                <p className="font-bold text-(--sf-text)">
+                  {t.doomlings.readyCountLabel}
+                </p>
+                <p className="font-black text-xl">
+                  {format(t.doomlings.readyCount, {
+                    ready: readyCount,
+                    total: state.players.length,
+                  })}
+                </p>
+              </div>
+              <div className="bg-(--sf-bg) mt-3 rounded-full h-2 overflow-hidden">
+                <div
+                  className="bg-(--accent) h-full transition-all"
+                  style={{
+                    width: `${
+                      state.players.length
+                        ? (readyCount / state.players.length) * 100
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
+            </section>
+
+            <div className="space-y-3">
+              {orderedPlayers.map((player) => {
+                const done = !!state.readyPlayers?.[player.id];
+
+                return (
+                  <div
+                    key={player.id}
+                    className={`flex items-center gap-3 rounded-lg border p-4 ${
+                      done
+                        ? "border-(--accent)/50 bg-(--accent)/5"
+                        : "border-(--sf-text)/10 bg-(--sf-surface)"
+                    }`}
+                    style={{ boxShadow: `inset 4px 0 0 ${player.color}` }}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold truncate">{player.name}</p>
+                      <p className="text-(--sf-text-subtle) text-xs">
+                        {done
+                          ? t.doomlings.secretDoneBadge
+                          : t.doomlings.secretOpenBadge}
+                      </p>
+                    </div>
+                    {canWrite ? (
+                      <button
+                        onClick={() => setSecretPlayerId(player.id)}
+                        className={`flex-none rounded-md px-4 py-2.5 text-sm font-black ${
+                          done
+                            ? "border border-(--accent)/40 text-(--accent-2)"
+                            : "bg-(--accent) text-(--on-accent)"
+                        }`}
+                        type="button"
+                      >
+                        {done
+                          ? t.doomlings.secretEditButton
+                          : t.doomlings.secretEnterButton}
+                      </button>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+
+            {canWrite ? (
+              <div className="gap-2 grid grid-cols-2 mt-5">
+                <button
+                  onClick={() => setPhase("playing")}
+                  className="px-4 py-3 border border-(--sf-text)/15 rounded-md font-black text-(--sf-text-muted)"
+                  type="button"
+                >
+                  {t.common.previous}
+                </button>
+                <button
+                  onClick={startReveal}
+                  disabled={!allReady}
+                  className="bg-(--accent) disabled:opacity-40 px-4 py-3 rounded-md font-black text-(--on-accent) disabled:cursor-not-allowed"
+                  type="button"
+                >
+                  {t.doomlings.startReveal}
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          {secretPlayer ? (
+            <SecretEntryModal
+              playerName={secretPlayer.name}
+              scoreKeys={scoreKeys}
+              labels={stepLabelMap}
+              initialScores={getScores(secretPlayer.id)}
+              onSubmit={(scores) => {
+                setAllScores(secretPlayer.id, scores);
+                setSecretPlayerId(null);
+              }}
+              onCancel={() => setSecretPlayerId(null)}
+            />
+          ) : null}
+
+          {isStartCounterModalOpen ? (
+            <StartCounterModal
+              players={state.players}
+              selectedPlayerIndex={counterIndexDraft}
+              onChange={setCounterIndexDraft}
+              onConfirm={confirmCounter}
+            />
+          ) : null}
+        </main>
+      );
+    }
+
     // deviceMode === "single": ein Gerät geht die Schritte der Reihe nach durch
     const step = Math.min(state.scoringStep ?? 0, scoreKeys.length - 1);
     const scoreKey = scoreKeys[step];
@@ -681,19 +879,13 @@ export default function DoomlingsGame({
                       </p>
                     </div>
                     {canWrite ? (
-                      <input
-                        key={`${scoreKey}-${player.id}-${value}`}
-                        type="number"
-                        defaultValue={value}
-                        onBlur={(event) => {
-                          const next = Number(event.target.value);
-                          const parsed = Number.isFinite(next) ? next : 0;
-
-                          if (parsed !== value) {
-                            setScore(player.id, scoreKey, parsed);
-                          }
-                        }}
-                        className="bg-(--sf-bg) px-3 py-3 border border-(--sf-text)/10 focus:border-(--accent) rounded-md outline-none w-24 font-black text-lg text-center"
+                      <ScoreNumberInput
+                        className="w-32"
+                        value={value}
+                        ariaLabel={`${player.name} - ${stepLabel.title}`}
+                        onCommit={(next) =>
+                          setScore(player.id, scoreKey, next ?? 0)
+                        }
                       />
                     ) : (
                       <p className="w-24 font-black text-lg text-center">
@@ -912,6 +1104,8 @@ export default function DoomlingsGame({
           lobbyName={state.lobbyName}
           scoreUnit={t.celebration.pointsLabel}
           onClose={() => setCelebrationDismissed(true)}
+          homeHref={backHref}
+          homeLabel={state.olympics ? t.olympics.backToOverview : undefined}
         />
       ) : null}
     </main>

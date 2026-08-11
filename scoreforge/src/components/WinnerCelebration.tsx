@@ -30,6 +30,12 @@ type WinnerCelebrationProps = {
   lobbyName?: string;
   scoreUnit: string;
   onClose: () => void;
+  // Ziel des letzten Buttons (Standard: Startseite). Disziplin-Spiele einer
+  // Olympiade führen stattdessen zurück zur Olympia-Übersicht, damit man
+  // direkt zur nächsten Disziplin weitergeht statt auf der Startseite zu
+  // landen.
+  homeHref?: string;
+  homeLabel?: string;
 };
 
 const CONFETTI_COUNT = 46;
@@ -44,6 +50,8 @@ export function WinnerCelebration({
   lobbyName,
   scoreUnit,
   onClose,
+  homeHref = "/",
+  homeLabel,
 }: WinnerCelebrationProps) {
   const { t } = useI18n();
   const router = useRouter();
@@ -106,7 +114,7 @@ export function WinnerCelebration({
         typeof window !== "undefined" ? window.location.href : undefined;
       const homeUrl =
         typeof window !== "undefined"
-          ? `${window.location.origin}/`
+          ? `${window.location.origin}${homeHref}`
           : undefined;
 
       const blob = await renderShareCard({
@@ -127,7 +135,7 @@ export function WinnerCelebration({
       // Teilen einer Bilddatei das separate url-Feld nicht.
       const shareTextWithLink = gameUrl
         ? `${t.celebration.playAgain}\n${gameUrl}${
-            homeUrl ? `\n\n${t.common.toHome}\n${homeUrl}` : ""
+            homeUrl ? `\n\n${homeLabel ?? t.common.toHome}\n${homeUrl}` : ""
           }`
         : isTie
           ? format(t.celebration.shareTie, { game: gameLabel })
@@ -238,11 +246,11 @@ export function WinnerCelebration({
             {t.celebration.close}
           </button>
           <button
-            onClick={() => router.push("/")}
+            onClick={() => router.push(homeHref)}
             className="px-4 py-3 border border-(--sf-text)/15 rounded-lg font-bold text-(--sf-text-subtle) text-sm"
             type="button"
           >
-            {t.common.toHome}
+            {homeLabel ?? t.common.toHome}
           </button>
         </div>
       </div>

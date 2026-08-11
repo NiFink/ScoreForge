@@ -10,6 +10,7 @@ import {
   getParties,
 } from "@/features/binokel/utils";
 import { getRoundScore, isRoundComplete as isWizardRoundComplete } from "@/features/wizard/utils";
+import { getOlympicsTotals } from "@/features/olympics/utils";
 import type {
   BaseGameState,
   BinokelState,
@@ -19,6 +20,7 @@ import type {
   ImposterState,
   KniffelState,
   MaexleState,
+  OlympicsState,
   UniversalState,
 } from "@/types/gameTypes";
 import type { GameState as WizardState } from "@/types/wizardTypes";
@@ -126,6 +128,18 @@ function statsForBinokel(state: BinokelState): GameStats {
   return { finished: true, topScore: Math.max(...values) };
 }
 
+function statsForOlympics(state: OlympicsState): GameStats {
+  const finished = state.phase === "finished";
+
+  if (!finished) {
+    return { finished: false, topScore: null };
+  }
+
+  const totals = Object.values(getOlympicsTotals(state));
+
+  return { finished: true, topScore: totals.length ? Math.max(...totals) : null };
+}
+
 export function computeGameStats(
   gameType: GameType | undefined,
   state: BaseGameState,
@@ -141,6 +155,8 @@ export function computeGameStats(
       return statsForUniversal(state as UniversalState);
     case "binokel":
       return statsForBinokel(state as BinokelState);
+    case "olympics":
+      return statsForOlympics(state as OlympicsState);
     default:
       return { finished: false, topScore: null };
   }
@@ -303,6 +319,20 @@ export function resolveGameResult(
       return {
         finished,
         winner,
+        players: s.players.map((player) => player.name),
+      };
+    }
+    case "olympics": {
+      const s = state as OlympicsState;
+      const finished = s.phase === "finished";
+      const totals = getOlympicsTotals(s);
+      const entries = s.players.map((player) => ({
+        name: player.name,
+        score: totals[player.id] ?? 0,
+      }));
+      return {
+        finished,
+        winner: finished ? pickWinner(entries) : null,
         players: s.players.map((player) => player.name),
       };
     }

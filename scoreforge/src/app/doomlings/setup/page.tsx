@@ -47,6 +47,9 @@ export default function DoomlingsSetup() {
   const [deviceMode, setDeviceMode] = useState<DeviceMode>("single");
   const [writeMode, setWriteMode] = useState<WriteMode>("host");
   const [addons, setAddons] = useState<string[]>([]);
+  // Standard: geheim eintragen - so bleibt die Endwertung bis zur
+  // Auswertung spannend (jeder sieht nur seine eigenen Punkte).
+  const [secretScoring, setSecretScoring] = useState(true);
   const [players, setPlayers] = useState<Player[]>(() => createPlayers(3));
   const [lobbyName, setLobbyName] = useState("");
   const [loading, setLoading] = useState(false);
@@ -97,6 +100,7 @@ export default function DoomlingsSetup() {
         lobbyName: lobbyName.trim() || undefined,
         hostId: getClientId(),
         scoringStep: 0,
+        secretScoring,
         scoringStartPlayerIndex: 0,
         scoringStartPlayerChosen: false,
         readyPlayers: {},
@@ -223,6 +227,37 @@ export default function DoomlingsSetup() {
                   );
                 })}
               </div>
+            </div>
+
+            {/* GEHEIME WERTUNG */}
+            <div className="mt-5">
+              <p className="font-bold text-(--sf-text) text-sm">
+                {t.doomlings.secretModeLabel}
+              </p>
+              <div className="gap-2 grid grid-cols-2 mt-2">
+                {(
+                  [
+                    [true, t.doomlings.secretModeOn],
+                    [false, t.doomlings.secretModeOff],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={String(value)}
+                    onClick={() => setSecretScoring(value)}
+                    className={`rounded-md px-3 py-3 text-sm font-bold ${
+                      secretScoring === value
+                        ? "bg-(--accent-2) text-(--on-accent)"
+                        : "bg-(--sf-surface) text-(--sf-text-muted)"
+                    }`}
+                    type="button"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-(--sf-text-subtle) text-xs">
+                {t.doomlings.secretModeHint}
+              </p>
             </div>
 
             {/* MODES */}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { format, useI18n } from "@/lib/i18n";
+import { ScoreNumberInput } from "@/components/ScoreNumberInput";
 import type { Player, UniversalRound } from "@/types/gameTypes";
 
 type RoundModalProps = {
@@ -13,15 +14,6 @@ type RoundModalProps = {
   onSave: (round: UniversalRound) => void;
   onDelete: () => void;
   onClose: () => void;
-};
-
-const parseNumber = (value: string): number | null => {
-  if (value.trim() === "") {
-    return null;
-  }
-
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
 };
 
 export function RoundModal({
@@ -81,14 +73,12 @@ export function RoundModal({
               style={{ boxShadow: `inset 4px 0 0 ${player.color}` }}
             >
               <p className="flex-1 font-bold truncate">{player.name}</p>
-              <input
-                type="number"
-                inputMode="numeric"
-                value={draft[player.id] ?? ""}
-                onChange={(event) =>
-                  setValue(player.id, parseNumber(event.target.value))
-                }
-                className="bg-(--sf-surface) px-3 py-3 border border-(--sf-text)/10 focus:border-(--accent) rounded-md outline-none w-24 font-black text-lg text-center"
+              <ScoreNumberInput
+                className="w-32"
+                value={draft[player.id] ?? null}
+                ariaLabel={player.name}
+                allowEmpty
+                onCommit={(value) => setValue(player.id, value)}
               />
             </div>
           ))}

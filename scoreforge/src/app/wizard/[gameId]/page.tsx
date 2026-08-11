@@ -518,6 +518,12 @@ export default function WizardGame({
     return <GameSkeleton gameType="wizard" />;
   }
 
+  // Als Disziplin einer Olympiade gestartet -> "Zurück" führt zurück zur
+  // Gesamtübersicht statt zur Startseite.
+  const backHref = state.olympics
+    ? `/olympics/${state.olympics.gameId}`
+    : "/";
+
   if (state.phase === "lobby") {
     return (
       <main style={gameThemes.wizard.style} className="bg-(--sf-bg) px-3 sm:px-6 py-4 min-h-screen text-(--sf-text-strong)">
@@ -525,7 +531,7 @@ export default function WizardGame({
           <header className="mb-5">
             <div className="flex justify-between items-center mb-3">
               <button
-                onClick={() => router.push("/")}
+                onClick={() => router.push(backHref)}
                 className="px-3 py-2 border border-(--sf-text)/15 rounded-md text-(--sf-text-muted) text-sm"
                 type="button"
               >
@@ -623,7 +629,7 @@ export default function WizardGame({
           <div>
             <div className="flex justify-between items-center mb-3">
               <button
-                onClick={() => router.push("/")}
+                onClick={() => router.push(backHref)}
                 className="px-3 py-2 border border-(--sf-text)/15 rounded-md text-(--sf-text-muted) text-sm"
                 type="button"
               >
@@ -821,6 +827,8 @@ export default function WizardGame({
           lobbyName={state.lobbyName}
           scoreUnit={t.celebration.pointsLabel}
           onClose={() => setCelebrationDismissed(true)}
+          homeHref={backHref}
+          homeLabel={state.olympics ? t.olympics.backToOverview : undefined}
         />
       ) : null}
 
