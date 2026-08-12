@@ -78,7 +78,11 @@ export default function OlympicsSetup() {
   const addDiscipline = (type: OlympicsDisciplineType) => {
     setDisciplines((current) => [
       ...current,
-      { id: makeDisciplineId(), type, label: type === "custom" ? "" : undefined },
+      {
+        id: makeDisciplineId(),
+        type,
+        label: type === "custom" || type === "universal" ? "" : undefined,
+      },
     ]);
   };
 
@@ -86,7 +90,7 @@ export default function OlympicsSetup() {
     setDisciplines((current) => current.filter((d) => d.id !== id));
   };
 
-  const setCustomLabel = (id: string, label: string) => {
+  const setDisciplineLabel = (id: string, label: string) => {
     setDisciplines((current) =>
       current.map((d) => (d.id === id ? { ...d, label } : d)),
     );
@@ -268,13 +272,18 @@ export default function OlympicsSetup() {
                         <p className="font-bold text-sm">
                           {typeLabels[discipline.type]}
                         </p>
-                        {discipline.type === "custom" ? (
+                        {discipline.type === "custom" ||
+                        discipline.type === "universal" ? (
                           <input
                             value={discipline.label ?? ""}
                             onChange={(event) =>
-                              setCustomLabel(discipline.id, event.target.value)
+                              setDisciplineLabel(discipline.id, event.target.value)
                             }
-                            placeholder={t.olympics.customLabelPlaceholder}
+                            placeholder={
+                              discipline.type === "custom"
+                                ? t.olympics.customLabelPlaceholder
+                                : t.olympics.universalLabelPlaceholder
+                            }
                             className="bg-(--sf-bg) mt-1 px-2 py-1.5 border border-(--sf-text)/10 focus:border-(--accent) rounded-md outline-none w-full text-sm"
                             maxLength={30}
                           />

@@ -403,6 +403,14 @@ export default function WhoAmIGame({
             clientId={clientId}
             isHost={isHost}
             onClaim={claimSlot}
+            onHostUpdatePlayer={(playerId, patch) =>
+              mutateState((current) => ({
+                ...current,
+                players: current.players.map((player) =>
+                  player.id === playerId ? { ...player, ...patch } : player,
+                ),
+              }))
+            }
             onStart={() =>
               mutateState((current) => ({
                 ...current,

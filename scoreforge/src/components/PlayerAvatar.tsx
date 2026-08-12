@@ -7,10 +7,10 @@ type PlayerAvatarProps = {
 };
 
 const sizeClasses: Record<NonNullable<PlayerAvatarProps["size"]>, string> = {
-  sm: "w-5 h-5 text-[11px]",
-  md: "w-6 h-6 text-sm",
-  lg: "w-7 h-7 text-base",
-  xl: "w-8 h-8 text-lg",
+  sm: "w-6 h-6 text-sm",
+  md: "w-8 h-8 text-lg",
+  lg: "w-9 h-9 text-xl",
+  xl: "w-11 h-11 text-2xl",
 };
 
 // Tier-Emoji auf einem Badge in einer etwas dunkleren Variante der

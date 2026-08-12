@@ -206,12 +206,13 @@ export function useGame<S extends BaseGameState>(gameId: string) {
   const claimSlot = async (
     playerId: string,
     name?: string,
+    color?: string,
   ): Promise<number | null> => {
     try {
       const response = await fetch(`/api/games/${gameId}/claim`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ playerId, clientId, name }),
+        body: JSON.stringify({ playerId, clientId, name, color }),
       });
 
       const data = (await response.json()) as { game?: GameRecord<S> };

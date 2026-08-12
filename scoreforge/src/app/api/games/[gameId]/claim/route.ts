@@ -5,7 +5,10 @@ import {
   GAME_CLIENT_COLUMNS,
   MAX_PLAYER_NAME_LENGTH,
 } from "@/lib/games/records";
+import { colorOptions } from "@/lib/colors";
 import type { GameState } from "@/types/wizardTypes";
+
+const validColors = new Set(colorOptions.map((option) => option.value));
 
 type RouteParams = { params: Promise<{ gameId: string }> };
 
@@ -20,10 +23,11 @@ export async function POST(request: Request, { params }: RouteParams) {
     );
   }
 
-  const { playerId, clientId, name } = body as {
+  const { playerId, clientId, name, color } = body as {
     playerId?: string;
     clientId?: string;
     name?: string;
+    color?: string;
   };
 
   if (!playerId || !clientId) {
@@ -63,6 +67,14 @@ export async function POST(request: Request, { params }: RouteParams) {
   // gemeinsam sichtbaren Spielstand schreiben.
   const trimmedName = name?.trim().slice(0, MAX_PLAYER_NAME_LENGTH);
 
+  // Farbe (= Emoji) nur übernehmen, wenn gültig und nicht schon von jemand
+  // anderem belegt - sonst bleibt die bisherige Farbe des Spielers stehen.
+  const colorTakenByOther = state.players.some(
+    (player) => player.id !== playerId && player.color === color,
+  );
+  const nextColor =
+    color && validColors.has(color) && !colorTakenByOther ? color : undefined;
+
   const nextState: GameState = {
     ...state,
     players: state.players.map((player) => {
@@ -71,6 +83,7 @@ export async function POST(request: Request, { params }: RouteParams) {
           ...player,
           claimedBy: clientId,
           name: trimmedName || player.name,
+          color: nextColor ?? player.color,
         };
       }
 

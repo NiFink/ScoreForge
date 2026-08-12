@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { colorOptions } from "@/lib/colors";
 import { useI18n } from "@/lib/i18n";
 import { isNameTaken } from "@/lib/playerValidation";
 import { CopyLinkField } from "./CopyLinkField";
@@ -18,10 +19,19 @@ type LobbyProps = {
   game: GameRecord<BaseGameState>;
   clientId: string;
   isHost: boolean;
-  onClaim: (playerId: string, name?: string) => Promise<number | null>;
+  onClaim: (
+    playerId: string,
+    name?: string,
+    color?: string,
+  ) => Promise<number | null>;
   onStart: () => void;
   // Optional: Plätze gruppiert anzeigen (z.B. Binokel-Teams)
   groups?: LobbyGroup[];
+  // Host darf Name/Farbe/Emoji jedes Spielers ändern, nicht nur den eigenen.
+  onHostUpdatePlayer?: (
+    playerId: string,
+    patch: { name: string; color: string },
+  ) => void;
 };
 
 export function Lobby({
@@ -31,12 +41,17 @@ export function Lobby({
   onClaim,
   onStart,
   groups,
+  onHostUpdatePlayer,
 }: LobbyProps) {
   const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const [busyPlayerId, setBusyPlayerId] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState("");
+  const [colorDraft, setColorDraft] = useState("");
   const [draftPlayerId, setDraftPlayerId] = useState<string | null>(null);
+  const [hostEditId, setHostEditId] = useState<string | null>(null);
+  const [hostNameDraft, setHostNameDraft] = useState("");
+  const [hostColorDraft, setHostColorDraft] = useState("");
 
   const players = game.state.players;
   const myPlayer = players.find((player) => player.claimedBy === clientId);
@@ -46,13 +61,14 @@ export function Lobby({
   if (myPlayer && myPlayer.id !== draftPlayerId) {
     setDraftPlayerId(myPlayer.id);
     setNameDraft(myPlayer.name);
+    setColorDraft(myPlayer.color);
   }
 
-  const claim = async (playerId: string, name?: string) => {
+  const claim = async (playerId: string, name?: string, color?: string) => {
     setBusyPlayerId(playerId);
     setError(null);
 
-    const status = await onClaim(playerId, name);
+    const status = await onClaim(playerId, name, color);
 
     if (status !== null) {
       setError(
@@ -66,6 +82,72 @@ export function Lobby({
 
     setBusyPlayerId(null);
   };
+
+  const startHostEdit = (player: Player) => {
+    setHostEditId(player.id);
+    setHostNameDraft(player.name);
+    setHostColorDraft(player.color);
+  };
+
+  const saveHostEdit = () => {
+    if (!hostEditId || !onHostUpdatePlayer) {
+      return;
+    }
+
+    const target = players.find((player) => player.id === hostEditId);
+
+    onHostUpdatePlayer(hostEditId, {
+      name: hostNameDraft.trim() || target?.name || "",
+      color: hostColorDraft,
+    });
+    setHostEditId(null);
+  };
+
+  const colorSwatches = (
+    value: string,
+    onChange: (color: string) => void,
+    excludeId: string,
+  ) => (
+    <div className="flex flex-wrap gap-1.5 mt-2">
+      {colorOptions.map((color) => {
+        const taken = players.some(
+          (player) => player.color === color.value && player.id !== excludeId,
+        );
+        const selected = value === color.value;
+
+        return (
+          <button
+            key={color.value}
+            disabled={taken}
+            onClick={() => onChange(color.value)}
+            title={taken ? t.common.colorTaken : color.name}
+            aria-label={taken ? t.common.colorTaken : color.name}
+            className={`relative flex h-8 w-8 items-center justify-center rounded-md text-base ${
+              taken ? "cursor-not-allowed opacity-25" : "cursor-pointer"
+            }`}
+            style={{
+              backgroundColor: `${color.value}26`,
+              boxShadow: selected
+                ? `inset 0 0 0 2px ${color.value}`
+                : `inset 0 0 0 1px ${color.value}55`,
+            }}
+            type="button"
+          >
+            {taken ? (
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 flex justify-center items-center font-black text-(--sf-text) text-xs"
+              >
+                {"✕"}
+              </span>
+            ) : (
+              <span aria-hidden="true">{color.emoji}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   const renderSlot = (player: Player) => {
     const isMine = player.claimedBy === clientId;
@@ -84,21 +166,38 @@ export function Lobby({
         style={{ boxShadow: `inset 4px 0 0 ${player.color}` }}
       >
         <div className="flex justify-between items-center gap-3">
-          <p className="flex items-center gap-2 font-bold">
-            <PlayerAvatar color={player.color} />
-            {player.name}
+          <p className="flex items-center gap-2 min-w-0 font-bold">
+            <PlayerAvatar color={player.color} size="lg" />
+            <span className="truncate">{player.name}</span>
           </p>
-          <span
-            className={`rounded-md px-2 py-1 text-xs font-bold ${
-              isMine
-                ? "bg-(--accent) text-(--on-accent)"
-                : isTaken
-                  ? "bg-(--accent-2)/20 text-(--sf-text-subtle)"
-                  : "bg-(--sf-text)/10 text-(--sf-text-muted)"
-            }`}
-          >
-            {isMine ? t.lobby.you : isTaken ? t.lobby.taken : t.lobby.free}
-          </span>
+          <div className="flex flex-none items-center gap-1.5">
+            <span
+              className={`rounded-md px-2 py-1 text-xs font-bold whitespace-nowrap ${
+                isMine
+                  ? "bg-(--accent) text-(--on-accent)"
+                  : isTaken
+                    ? "bg-(--accent-2)/20 text-(--sf-text-subtle)"
+                    : "bg-(--sf-text)/10 text-(--sf-text-muted)"
+              }`}
+            >
+              {isMine ? t.lobby.you : isTaken ? t.lobby.taken : t.lobby.free}
+            </span>
+            {isHost && onHostUpdatePlayer && !isMine ? (
+              <button
+                onClick={() =>
+                  hostEditId === player.id
+                    ? setHostEditId(null)
+                    : startHostEdit(player)
+                }
+                aria-label={t.lobby.editPlayer}
+                title={t.lobby.editPlayer}
+                className="px-2 py-1.5 border border-(--sf-text)/15 rounded-md"
+                type="button"
+              >
+                {"✏️"}
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {isMine ? (
@@ -116,7 +215,7 @@ export function Lobby({
                 maxLength={15}
               />
               <button
-                onClick={() => claim(player.id, nameDraft)}
+                onClick={() => claim(player.id, nameDraft, colorDraft)}
                 disabled={busyPlayerId === player.id || nameDraftTaken}
                 className="bg-(--accent-2) disabled:opacity-50 px-4 py-2 rounded-md font-bold text-(--on-accent) text-sm whitespace-nowrap"
                 type="button"
@@ -129,6 +228,10 @@ export function Lobby({
                 {t.common.nameTaken}
               </p>
             ) : null}
+            <p className="mt-3 text-(--sf-text-subtle) text-xs">
+              {t.lobby.chooseColor}
+            </p>
+            {colorSwatches(colorDraft, setColorDraft, player.id)}
           </div>
         ) : !isTaken ? (
           <button
@@ -139,6 +242,38 @@ export function Lobby({
           >
             {busyPlayerId === player.id ? t.lobby.claiming : t.lobby.claimSlot}
           </button>
+        ) : null}
+
+        {isHost && onHostUpdatePlayer && hostEditId === player.id ? (
+          <div className="bg-(--sf-bg) mt-3 p-3 border border-(--accent)/25 rounded-lg">
+            <input
+              className="bg-(--sf-surface) px-3 py-2 border border-(--sf-text)/10 focus:border-(--accent) rounded-md outline-none w-full"
+              value={hostNameDraft}
+              onChange={(event) => setHostNameDraft(event.target.value)}
+              placeholder={t.lobby.yourName}
+              maxLength={15}
+            />
+            <p className="mt-3 text-(--sf-text-subtle) text-xs">
+              {t.lobby.chooseColor}
+            </p>
+            {colorSwatches(hostColorDraft, setHostColorDraft, player.id)}
+            <div className="flex gap-2 mt-3">
+              <button
+                onClick={saveHostEdit}
+                className="flex-1 bg-(--accent) px-3 py-2 rounded-md font-bold text-(--on-accent) text-sm"
+                type="button"
+              >
+                {t.common.save}
+              </button>
+              <button
+                onClick={() => setHostEditId(null)}
+                className="flex-1 px-3 py-2 border border-(--sf-text)/15 rounded-md font-bold text-(--sf-text-muted) text-sm"
+                type="button"
+              >
+                {t.common.cancel}
+              </button>
+            </div>
+          </div>
         ) : null}
       </div>
     );
@@ -195,6 +330,12 @@ export function Lobby({
           <h2 className="font-black text-xl">{t.lobby.slotsTitle}</h2>
           <span className="text-(--sf-text-subtle) text-sm">{t.lobby.chooseSlot}</span>
         </div>
+
+        {isHost && onHostUpdatePlayer ? (
+          <p className="mb-3 text-(--sf-text-subtle) text-xs">
+            {t.lobby.hostEditHint}
+          </p>
+        ) : null}
 
         {error ? <p className="mb-3 text-[#ef5b2a] text-sm">{error}</p> : null}
 
