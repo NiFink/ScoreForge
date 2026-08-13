@@ -334,11 +334,35 @@ export type OlympicsDisciplineType =
   | "maexle"
   | "custom";
 
+// Pro-Disziplin-Einstellungen, wie sie sonst im jeweiligen Solo-Setup
+// abgefragt würden (siehe z.B. app/wizard/setup). Nur die Felder, die zum
+// jeweiligen discipline.type passen, werden von createDisciplineState
+// gelesen; alles andere bleibt ungenutzt. Fehlt ein Feld, gilt derselbe
+// Standard wie bisher (siehe createDisciplineState in features/olympics/utils).
+export type OlympicsDisciplineSettings = {
+  // Wizard
+  wizardMode?: "standard" | "anniversary";
+  wizardSpecialCards?: string[];
+  // Doomlings
+  doomlingsAddons?: string[];
+  doomlingsSecretScoring?: boolean;
+  // Universal
+  universalEndCondition?: UniversalEndCondition;
+  universalScoreDirection?: UniversalScoreDirection;
+  universalTargetScore?: number;
+  universalMaxRounds?: number;
+  // Mäxle
+  maexleLivesTotal?: number;
+  maexleEndCondition?: MaexleEndCondition;
+};
+
 export type OlympicsDiscipline = {
   id: string;
   type: OlympicsDisciplineType;
   // Freier Anzeigename; bei "custom" der Name des Spiels ("Kicker", "Dart").
   label?: string;
+  // Optionale Feineinstellungen für diese Disziplin (siehe DisciplineSettingsModal).
+  settings?: OlympicsDisciplineSettings;
   // Angelegtes Disziplin-Spiel (null, solange noch nicht gestartet).
   gameId?: string | null;
   // Ergebnis: playerId -> Platz (1 = Sieger, geteilte Plätze möglich).

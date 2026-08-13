@@ -89,9 +89,12 @@ export function createDisciplineState(
   };
   const discipline = olympics.disciplines[disciplineIndex];
 
+  const settings = discipline.settings;
+
   switch (discipline.type) {
     case "wizard": {
       const rounds = WIZARD_ROUNDS[players.length] ?? 10;
+      const mode = settings?.wizardMode ?? "standard";
       const state: WizardState = {
         ...base,
         gameType: "wizard",
@@ -100,8 +103,8 @@ export function createDisciplineState(
         startPlayerIndex: 0,
         startPlayerChosen: false,
         table: createScoreTable(rounds, players),
-        mode: "standard",
-        specialCards: [],
+        mode,
+        specialCards: mode === "anniversary" ? (settings?.wizardSpecialCards ?? []) : [],
       };
       return state;
     }
@@ -110,9 +113,9 @@ export function createDisciplineState(
         ...base,
         gameType: "doomlings",
         phase: "playing",
-        addons: [],
+        addons: settings?.doomlingsAddons ?? [],
         scoringStep: 0,
-        secretScoring: true,
+        secretScoring: settings?.doomlingsSecretScoring ?? true,
         scoringStartPlayerIndex: 0,
         scoringStartPlayerChosen: false,
         readyPlayers: {},
@@ -138,25 +141,32 @@ export function createDisciplineState(
       return state;
     }
     case "maexle": {
+      const livesTotal = settings?.maexleLivesTotal ?? 3;
       const state: MaexleState = {
         ...base,
         gameType: "maexle",
         phase: "playing",
-        livesTotal: 3,
-        lives: Object.fromEntries(players.map((player) => [player.id, 3])),
-        endCondition: "lastStanding",
+        livesTotal,
+        lives: Object.fromEntries(players.map((player) => [player.id, livesTotal])),
+        endCondition: settings?.maexleEndCondition ?? "lastStanding",
       };
       return state;
     }
+    case "universal":
     default: {
       // "universal" (und alles Unerwartete): freies Punkteboard ohne Limit,
-      // der Host beendet die Disziplin selbst.
+      // der Host beendet die Disziplin selbst - sofern nicht anders eingestellt.
+      const endCondition = settings?.universalEndCondition ?? "none";
       const state: UniversalState = {
         ...base,
         gameType: "universal",
         phase: "playing",
-        endCondition: "none",
-        scoreDirection: "highest",
+        endCondition,
+        scoreDirection: settings?.universalScoreDirection ?? "highest",
+        targetScore:
+          endCondition === "target" ? (settings?.universalTargetScore ?? 100) : undefined,
+        maxRounds:
+          endCondition === "rounds" ? (settings?.universalMaxRounds ?? 10) : undefined,
         rounds: [],
       };
       return state;

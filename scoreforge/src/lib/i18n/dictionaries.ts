@@ -760,6 +760,11 @@ const de = {
     removeDisciplineButton: "Entfernen",
     moveUpButton: "Nach oben",
     moveDownButton: "Nach unten",
+    settingsButton: "Einstellungen",
+    settingsModalTitle: "Einstellungen: {type}",
+    settingsModalHint:
+      "Diese Einstellungen gelten nur für diese Disziplin und werden beim Start automatisch übernommen. Ohne Anpassung gelten sinnvolle Standardwerte.",
+    settingsConfiguredBadge: "Angepasst",
     scoringModeLabel: "Punktevergabe",
     scoringModePlacement: "Platzpunkte",
     scoringModePlacementHint:
@@ -1658,6 +1663,11 @@ const en: typeof de = {
     removeDisciplineButton: "Remove",
     moveUpButton: "Move up",
     moveDownButton: "Move down",
+    settingsButton: "Settings",
+    settingsModalTitle: "Settings: {type}",
+    settingsModalHint:
+      "These settings only apply to this discipline and are used automatically when it starts. Without changes, sensible defaults apply.",
+    settingsConfiguredBadge: "Customized",
     scoringModeLabel: "Scoring",
     scoringModePlacement: "Placement points",
     scoringModePlacementHint:

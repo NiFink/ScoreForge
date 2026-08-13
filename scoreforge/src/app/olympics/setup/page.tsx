@@ -19,15 +19,27 @@ import {
   OLYMPICS_DISCIPLINE_TYPES,
   pointsPreview,
 } from "@/features/olympics/utils";
+import { DisciplineSettingsModal } from "./DisciplineSettingsModal";
 import type {
   DeviceMode,
   OlympicsDiscipline,
+  OlympicsDisciplineSettings,
   OlympicsDisciplineType,
   OlympicsScoringMode,
   OlympicsState,
   Player,
   WriteMode,
 } from "@/types/gameTypes";
+
+// Disziplinen, für die es eigene Solo-Setup-Optionen gibt, die sich über das
+// Einstellungen-Popup nachträglich konfigurieren lassen (Kniffel hat keine
+// eigenen Optionen, "custom" wird ohnehin von Hand gewertet).
+const CONFIGURABLE_DISCIPLINE_TYPES = new Set<OlympicsDisciplineType>([
+  "wizard",
+  "doomlings",
+  "universal",
+  "maexle",
+]);
 
 const createPlayers = (count: number): Player[] =>
   Array.from({ length: count }, (_, i) => ({
@@ -53,6 +65,9 @@ export default function OlympicsSetup() {
   const [players, setPlayers] = useState<Player[]>(() => createPlayers(4));
   const [lobbyName, setLobbyName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [settingsDisciplineId, setSettingsDisciplineId] = useState<string | null>(
+    null,
+  );
 
   const allNamesFilled = players.every((player) => player.name.trim());
   const duplicateNames = hasDuplicateNames(players);
@@ -95,6 +110,20 @@ export default function OlympicsSetup() {
       current.map((d) => (d.id === id ? { ...d, label } : d)),
     );
   };
+
+  const setDisciplineSettings = (
+    id: string,
+    settings: OlympicsDisciplineSettings,
+  ) => {
+    setDisciplines((current) =>
+      current.map((d) => (d.id === id ? { ...d, settings } : d)),
+    );
+    setSettingsDisciplineId(null);
+  };
+
+  const settingsDiscipline = disciplines.find(
+    (d) => d.id === settingsDisciplineId,
+  );
 
   const moveDiscipline = (index: number, direction: -1 | 1) => {
     setDisciplines((current) => {
@@ -291,6 +320,21 @@ export default function OlympicsSetup() {
                       </div>
 
                       <div className="flex flex-none items-center gap-1">
+                        {CONFIGURABLE_DISCIPLINE_TYPES.has(discipline.type) ? (
+                          <button
+                            onClick={() => setSettingsDisciplineId(discipline.id)}
+                            aria-label={t.olympics.settingsButton}
+                            title={t.olympics.settingsButton}
+                            className={`px-2 py-1.5 rounded-md border ${
+                              discipline.settings
+                                ? "border-(--accent) text-(--accent-2)"
+                                : "border-(--sf-text)/15 text-(--sf-text-muted)"
+                            }`}
+                            type="button"
+                          >
+                            {"⚙"}
+                          </button>
+                        ) : null}
                         <button
                           onClick={() => moveDiscipline(index, -1)}
                           disabled={index === 0}
@@ -430,6 +474,17 @@ export default function OlympicsSetup() {
           </section>
         </div>
       </div>
+
+      {settingsDiscipline ? (
+        <DisciplineSettingsModal
+          discipline={settingsDiscipline}
+          typeLabel={typeLabels[settingsDiscipline.type]}
+          onSave={(settings) =>
+            setDisciplineSettings(settingsDiscipline.id, settings)
+          }
+          onClose={() => setSettingsDisciplineId(null)}
+        />
+      ) : null}
     </main>
   );
 }
