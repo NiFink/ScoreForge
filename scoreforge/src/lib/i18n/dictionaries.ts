@@ -417,6 +417,9 @@ const de = {
     includesLastTrick: "inkl. 10 Augen für den letzten Stich",
     tricksRoundingNote:
       "Stiche werden immer auf den nächsten Zehner gerundet, z. B. 125 → 130.",
+    tricksEasyModeLabel: "Easy Mode: Stiche automatisch berechnen",
+    tricksEasyModeHint:
+      "Nur auf diesem Gerät — eine Partei wird automatisch aus 250 minus Rest berechnet. Aus: alle Werte selbst eintragen.",
     minTricksNeeded: "mind. {value} im Stich nötig",
     sumHint: "Summe aller Augen (inkl. letzter Stich): {sum} / 250",
     saveRound: "Runde speichern",
@@ -1319,6 +1322,9 @@ const en: typeof de = {
     includesLastTrick: "incl. 10 points for the last trick",
     tricksRoundingNote:
       "Tricks are always rounded to the nearest ten, e.g. 125 → 130.",
+    tricksEasyModeLabel: "Easy mode: auto-calculate tricks",
+    tricksEasyModeHint:
+      "This device only — one party is calculated automatically as 250 minus the rest. Off: enter every value yourself.",
     minTricksNeeded: "needs {value}+ in tricks",
     sumHint: "Sum of all card points (incl. last trick): {sum} / 250",
     saveRound: "Save round",

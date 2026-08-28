@@ -3,6 +3,10 @@ export type Player = {
   name: string;
   color: string;
   claimedBy?: string | null;
+  // Eingeloggtes Konto, das diesen Platz beansprucht hat (siehe
+  // api/games/[gameId]/claim). Ermöglicht es, beendete Spiele auch beitretenden
+  // Mitspielern (nicht nur dem Ersteller) in ihrer Konto-Historie anzuzeigen.
+  claimedByUserId?: string | null;
 };
 
 export type DeviceMode = "single" | "multi";

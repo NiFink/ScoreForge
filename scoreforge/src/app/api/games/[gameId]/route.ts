@@ -142,26 +142,38 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  // Dauerhafte Historie NUR für Spiele eines eingeloggten Kontos (user_id
-  // gesetzt). Beim ersten Mal, wenn das Spiel beendet ist, wird ein kleiner
-  // Ergebnis-Eintrag abgelegt; `ignoreDuplicates` verhindert dank
-  // unique(user_id, game_id) Mehrfacheinträge bei weiteren "fertig"-Patches.
+  // Dauerhafte Historie für jedes eingeloggte Konto, das an dem Spiel beteiligt
+  // war - der Ersteller (existing.user_id) UND alle Mitspieler, die ihren Platz
+  // als eingeloggtes Konto beansprucht haben (state.players[].claimedByUserId,
+  // siehe claim/route.ts). Beim ersten Mal, wenn das Spiel beendet ist, wird je
+  // Konto ein kleiner Ergebnis-Eintrag abgelegt; `ignoreDuplicates` verhindert
+  // dank unique(user_id, game_id) Mehrfacheinträge bei weiteren "fertig"-Patches.
   // Best-effort: ein Fehler hier darf den erfolgreichen Spielstand-Save nicht
   // umwerfen.
+  const participantUserIds = new Set<string>();
   if (existing.user_id) {
+    participantUserIds.add(existing.user_id as string);
+  }
+  for (const player of state.players ?? []) {
+    if (player.claimedByUserId) {
+      participantUserIds.add(player.claimedByUserId);
+    }
+  }
+
+  if (participantUserIds.size > 0) {
     try {
       const result = resolveGameResult(state.gameType, state);
       if (result.finished) {
         await supabase.from("game_results").upsert(
-          {
-            user_id: existing.user_id,
+          Array.from(participantUserIds).map((user_id) => ({
+            user_id,
             game_id: gameId,
             game_type: state.gameType ?? "unknown",
             lobby_name: state.lobbyName?.trim() || null,
             winner: result.winner,
             players: result.players,
             finished_at: new Date().toISOString(),
-          },
+          })),
           { onConflict: "user_id,game_id", ignoreDuplicates: true },
         );
       }

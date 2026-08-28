@@ -13,6 +13,9 @@ import { MeldCalculator } from "./MeldCalculator";
 
 // Easy Mode ist eine Geräte-Einstellung — jeder Spieler entscheidet selbst.
 const EASY_MODE_KEY = "scoreforge:binokelEasyMode";
+// Easy Mode fürs Stiche-Aufschreiben: standardmäßig an (bisheriges
+// Verhalten) — eine Partei wird automatisch aus 250 minus Rest berechnet.
+const TRICKS_EASY_MODE_KEY = "scoreforge:binokelTricksEasyMode";
 
 type RoundModalProps = {
   parties: BinokelParty[];
@@ -65,6 +68,11 @@ export function RoundModal({
       window.localStorage.getItem(EASY_MODE_KEY) === "1",
   );
   const [calcPartyId, setCalcPartyId] = useState<string | null>(null);
+  const [tricksEasyMode, setTricksEasyMode] = useState(
+    () =>
+      typeof window === "undefined" ||
+      window.localStorage.getItem(TRICKS_EASY_MODE_KEY) !== "0",
+  );
 
   const toggleEasyMode = () => {
     setEasyMode((current) => {
@@ -74,31 +82,51 @@ export function RoundModal({
     });
   };
 
+  const toggleTricksEasyMode = () => {
+    setTricksEasyMode((current) => {
+      const next = !current;
+      window.localStorage.setItem(TRICKS_EASY_MODE_KEY, next ? "1" : "0");
+      return next;
+    });
+  };
+
   const calcParty = parties.find((party) => party.id === calcPartyId) ?? null;
 
   const isSpecial = draft.special !== null && draft.special !== undefined;
 
-  // Eine Partei wird automatisch ausgerechnet: 250 minus die Augen der
-  // anderen. Standardmäßig ist das der Ersteigerer (unten in der Liste);
-  // trägt man aber für ihn manuell etwas ein und lässt stattdessen eine
-  // andere Partei leer, rechnet sich automatisch diese aus — es zählt
+  // Easy Mode an: eine Partei wird automatisch ausgerechnet: 250 minus die
+  // Augen der anderen. Standardmäßig ist das der Ersteigerer (unten in der
+  // Liste); trägt man aber für ihn manuell etwas ein und lässt stattdessen
+  // eine andere Partei leer, rechnet sich automatisch diese aus — es zählt
   // immer die Partei, die als einzige noch kein Ergebnis hat.
+  // Easy Mode aus: keine automatische Partei, alle tragen selbst ein.
   const emptyTrickParties = parties.filter(
     (party) =>
       draft.tricks[party.id] === null || draft.tricks[party.id] === undefined,
   );
   const fallbackAutoPartyId =
     draft.bidderPartyId ?? parties[parties.length - 1]?.id ?? null;
-  const autoPartyId =
-    emptyTrickParties.length === 1
-      ? emptyTrickParties[0].id
-      : fallbackAutoPartyId;
+  const autoPartyId = tricksEasyMode
+    ? (emptyTrickParties.length === 1
+        ? emptyTrickParties[0].id
+        : fallbackAutoPartyId)
+    : null;
   const enteredTricksSum = parties
     .filter((party) => party.id !== autoPartyId)
     .reduce((sum, party) => sum + (draft.tricks[party.id] ?? 0), 0);
   const computedAutoTricks = 250 - enteredTricksSum;
-  const tricksValid = computedAutoTricks >= 0;
-  const tricksSum = tricksValid ? 250 : enteredTricksSum;
+  const allTricksEntered = parties.every(
+    (party) =>
+      draft.tricks[party.id] !== null && draft.tricks[party.id] !== undefined,
+  );
+  const tricksValid = tricksEasyMode
+    ? computedAutoTricks >= 0
+    : allTricksEntered && enteredTricksSum === 250;
+  const tricksSum = tricksEasyMode
+    ? tricksValid
+      ? 250
+      : enteredTricksSum
+    : enteredTricksSum;
 
   // Ersteigerer steht beim Stiche-Eintragen ganz unten in der Liste.
   const tricksOrderedParties = draft.bidderPartyId
@@ -215,8 +243,8 @@ export function RoundModal({
           roundToTens(draft.melds[party.id] ?? 0),
         ]),
       ),
-      // Stiche auf Zehner runden; die automatisch berechnete Partei ergibt
-      // sich aus 250 − Rest.
+      // Stiche auf Zehner runden; bei Easy Mode ergibt sich die automatisch
+      // berechnete Partei aus 250 − Rest, sonst trägt jeder selbst ein.
       tricks: Object.fromEntries(
         parties.map((party) => [
           party.id,
@@ -499,7 +527,7 @@ export function RoundModal({
                   onClick={toggleEasyMode}
                   className={`mt-3 w-full rounded-md border px-3 py-2 text-left text-sm font-bold ${
                     easyMode
-                      ? "border-(--accent) bg-(--accent)/15 text-(--accent-2)"
+                      ? "border-(--accent) bg-(--accent)/15 text-(--sf-text-strong)"
                       : "border-(--sf-text)/10 bg-(--sf-bg) text-(--sf-text-muted)"
                   }`}
                   type="button"
@@ -529,7 +557,7 @@ export function RoundModal({
                       {easyMode ? (
                         <button
                           onClick={() => setCalcPartyId(party.id)}
-                          className="px-3 py-3 border border-(--accent-2)/40 rounded-md font-black text-(--accent-2)"
+                          className="px-3 py-3 border border-(--accent-2)/40 rounded-md font-black text-(--sf-text-strong)"
                           title={t.binokel.calculatorTitle}
                           aria-label={t.binokel.calculatorTitle}
                           type="button"
@@ -608,9 +636,25 @@ export function RoundModal({
               {t.binokel.tricksRoundingNote}
             </p>
 
+            <button
+              onClick={toggleTricksEasyMode}
+              className={`mt-3 w-full rounded-md border px-3 py-2 text-left text-sm font-bold ${
+                tricksEasyMode
+                  ? "border-(--accent) bg-(--accent)/15 text-(--sf-text-strong)"
+                  : "border-(--sf-text)/10 bg-(--sf-bg) text-(--sf-text-muted)"
+              }`}
+              type="button"
+            >
+              {tricksEasyMode ? "✓ " : ""}
+              {t.binokel.tricksEasyModeLabel}
+              <span className="block mt-0.5 font-normal text-(--sf-text-subtle) text-xs">
+                {t.binokel.tricksEasyModeHint}
+              </span>
+            </button>
+
             <div className="space-y-2 mt-3">
               {tricksOrderedParties.map((party) => {
-                const isAuto = party.id === autoPartyId;
+                const isAuto = tricksEasyMode && party.id === autoPartyId;
 
                 return (
                   <div
@@ -634,7 +678,7 @@ export function RoundModal({
                       <div
                         className={`w-24 rounded-md border px-3 py-3 text-center text-lg font-black ${
                           tricksValid
-                            ? "border-(--accent-2)/40 bg-(--sf-surface) text-(--accent-2)"
+                            ? "border-(--accent-2)/40 bg-(--sf-surface) text-(--sf-text-strong)"
                             : "border-[#ef5b2a]/50 bg-[#ef5b2a]/10 text-[#ef5b2a]"
                         }`}
                         title="250 − Rest"

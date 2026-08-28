@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { getAuthedUser } from "@/lib/supabase/server";
 import {
   GAME_CLIENT_COLUMNS,
   MAX_PLAYER_NAME_LENGTH,
@@ -38,6 +39,10 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 
   const supabase = getSupabaseAdmin();
+  // Eingeloggtes Konto des beitretenden Geräts (falls vorhanden) - damit das
+  // Spiel später auch diesem Konto in der Historie zugeordnet werden kann,
+  // nicht nur dem Ersteller (siehe game_results-Upsert in [gameId]/route.ts).
+  const user = await getAuthedUser();
 
   const { data: existing, error: fetchError } = await supabase
     .from("games")
@@ -82,6 +87,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         return {
           ...player,
           claimedBy: clientId,
+          claimedByUserId: user?.id ?? null,
           name: trimmedName || player.name,
           color: nextColor ?? player.color,
         };
@@ -89,7 +95,7 @@ export async function POST(request: Request, { params }: RouteParams) {
 
       // Ein Gerät kann nur einen Platz halten - alten Platz freigeben
       if (player.claimedBy === clientId) {
-        return { ...player, claimedBy: null };
+        return { ...player, claimedBy: null, claimedByUserId: null };
       }
 
       return player;

@@ -24,7 +24,6 @@ import type {
   WriteMode,
 } from "@/types/gameTypes";
 import {
-  CONCEDE_BONUS,
   getBinokelTotals,
   getParties,
   isRoundComplete,
@@ -454,9 +453,12 @@ export default function BinokelGame({
                       results && round.bidderPartyId
                         ? results[round.bidderPartyId]?.madeBid === false
                         : false;
-                    // Aufschlüsselung nur bei normal gespielten Runden —
-                    // bei Sonderspiel/Abgeben gibt es keine Stichwertung.
-                    const showBreakdown =
+                    // Gemeldetes gibt es bei Sonderspielen nicht, bei Abgeben
+                    // aber schon (die anderen behalten ihre Meldung + Bonus).
+                    const showMeldsRow = complete && !round.special;
+                    // Stiche gibt es nur bei normal gespielten Runden — bei
+                    // Sonderspiel/Abgeben werden sie nicht ausgespielt.
+                    const showTricksRow =
                       complete && !round.special && !round.conceded;
 
                     return (
@@ -536,100 +538,104 @@ export default function BinokelGame({
                           <td key={party.id} className="pt-3 pr-3" />
                         ))}
                       </tr>
-                      {showBreakdown ? (
-                        <>
-                          {/* GEMELDET */}
-                          <tr
-                            onClick={() => openExistingRound(index)}
-                            className={`text-xs text-(--sf-text-subtle) ${
-                              canWrite
-                                ? "cursor-pointer hover:bg-(--sf-surface)"
-                                : ""
-                            }`}
+                      {showMeldsRow ? (
+                        <tr
+                          onClick={() => openExistingRound(index)}
+                          className={`text-xs text-(--sf-text-subtle) ${
+                            canWrite
+                              ? "cursor-pointer hover:bg-(--sf-surface)"
+                              : ""
+                          }`}
+                        >
+                          <td
+                            className="py-1 pr-3 pl-2"
+                            colSpan={2}
+                            style={
+                              bidderParty
+                                ? {
+                                    boxShadow: `inset 3px 0 0 ${bidderParty.color}`,
+                                  }
+                                : undefined
+                            }
                           >
-                            <td
-                              className="py-1 pr-3 pl-2"
-                              colSpan={2}
-                              style={
-                                bidderParty
-                                  ? {
-                                      boxShadow: `inset 3px 0 0 ${bidderParty.color}`,
-                                    }
-                                  : undefined
-                              }
-                            >
-                              {t.binokel.meldedRowLabel}
-                            </td>
-                            {parties.map((party) => {
-                              // Ohne Stich verfällt das Gemeldete — beim
-                              // Spielmacher zusätzlich, wenn er insgesamt
-                              // abgegangen ist (dann zählt sein Gemeldetes
-                              // so oder so nicht).
-                              const isBidder =
-                                party.id === round.bidderPartyId;
-                              const meldsVoided = isBidder
-                                ? bidderFailed
+                            {t.binokel.meldedRowLabel}
+                          </td>
+                          {parties.map((party) => {
+                            // Ohne Stich verfällt das Gemeldete — beim
+                            // Spielmacher zusätzlich, wenn er insgesamt
+                            // abgegangen ist (dann zählt sein Gemeldetes so
+                            // oder so nicht). Beim Abgeben behalten die
+                            // anderen ihre Meldung immer (siehe
+                            // scoreBinokelRound), nur der Spielmacher nicht.
+                            const isBidder =
+                              party.id === round.bidderPartyId;
+                            const meldsVoided = isBidder
+                              ? round.conceded
+                                ? true
+                                : bidderFailed
+                              : round.conceded
+                                ? false
                                 : (round.tricks[party.id] ?? 0) === 0;
 
-                              return (
-                                <td
-                                  key={party.id}
-                                  className={`py-1 pr-3 text-right font-bold ${
-                                    meldsVoided
-                                      ? "text-(--sf-text-subtle) line-through opacity-60"
-                                      : "text-(--sf-text-muted)"
-                                  }`}
-                                >
-                                  {round.melds[party.id] ?? 0}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                          {/* STICHE */}
-                          <tr
-                            onClick={() => openExistingRound(index)}
-                            className={`text-xs text-(--sf-text-subtle) ${
-                              canWrite
-                                ? "cursor-pointer hover:bg-(--sf-surface)"
-                                : ""
-                            }`}
+                            return (
+                              <td
+                                key={party.id}
+                                className={`py-1 pr-3 text-right font-bold ${
+                                  meldsVoided
+                                    ? "text-(--sf-text-subtle) line-through opacity-60"
+                                    : "text-(--sf-text-muted)"
+                                }`}
+                              >
+                                {round.melds[party.id] ?? 0}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ) : null}
+                      {showTricksRow ? (
+                        <tr
+                          onClick={() => openExistingRound(index)}
+                          className={`text-xs text-(--sf-text-subtle) ${
+                            canWrite
+                              ? "cursor-pointer hover:bg-(--sf-surface)"
+                              : ""
+                          }`}
+                        >
+                          <td
+                            className="py-1 pr-3 pl-2"
+                            colSpan={2}
+                            style={
+                              bidderParty
+                                ? {
+                                    boxShadow: `inset 3px 0 0 ${bidderParty.color}`,
+                                  }
+                                : undefined
+                            }
                           >
-                            <td
-                              className="py-1 pr-3 pl-2"
-                              colSpan={2}
-                              style={
-                                bidderParty
-                                  ? {
-                                      boxShadow: `inset 3px 0 0 ${bidderParty.color}`,
-                                    }
-                                  : undefined
-                              }
-                            >
-                              {t.binokel.tricksRowLabel}
-                            </td>
-                            {parties.map((party) => {
-                              // Auch die Stiche des Spielmachers zählen für
-                              // ihn nicht mehr, wenn er insgesamt abgegangen
-                              // ist — ersetzt durch die Ergebnis-Zeile.
-                              const voided =
-                                bidderFailed &&
-                                party.id === round.bidderPartyId;
+                            {t.binokel.tricksRowLabel}
+                          </td>
+                          {parties.map((party) => {
+                            // Auch die Stiche des Spielmachers zählen für
+                            // ihn nicht mehr, wenn er insgesamt abgegangen
+                            // ist — ersetzt durch die Ergebnis-Zeile.
+                            const voided =
+                              bidderFailed &&
+                              party.id === round.bidderPartyId;
 
-                              return (
-                                <td
-                                  key={party.id}
-                                  className={`py-1 pr-3 text-right font-bold ${
-                                    voided
-                                      ? "text-(--sf-text-subtle) line-through opacity-60"
-                                      : "text-(--sf-text-muted)"
-                                  }`}
-                                >
-                                  {round.tricks[party.id] ?? 0}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        </>
+                            return (
+                              <td
+                                key={party.id}
+                                className={`py-1 pr-3 text-right font-bold ${
+                                  voided
+                                    ? "text-(--sf-text-subtle) line-through opacity-60"
+                                    : "text-(--sf-text-muted)"
+                                }`}
+                              >
+                                {round.tricks[party.id] ?? 0}
+                              </td>
+                            );
+                          })}
+                        </tr>
                       ) : null}
                       {/* ERGEBNIS: Minus fürs Abgehen, Bonus bei Abgabe */}
                       {!round.special && (bidderFailed || round.conceded) ? (
@@ -657,10 +663,16 @@ export default function BinokelGame({
                           {parties.map((party) => {
                             const isBidder =
                               party.id === round.bidderPartyId;
+                            // Bei Abgeben ist das Ergebnis der anderen
+                            // Parteien schon "Gemeldetes + Bonus" (siehe
+                            // scoreBinokelRound) — hier direkt aus den
+                            // berechneten Ergebnissen übernehmen, damit die
+                            // Anzeige nie vom tatsächlichen Punktestand
+                            // abweicht.
                             const content = isBidder
                               ? `−${round.bid ?? 0}`
                               : round.conceded
-                                ? `+${CONCEDE_BONUS}`
+                                ? `+${results?.[party.id]?.points ?? 0}`
                                 : "";
 
                             return (
