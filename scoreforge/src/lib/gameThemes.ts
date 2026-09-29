@@ -81,6 +81,14 @@ export const gameThemes: Record<GameThemeKey, GameTheme> = {
     hex2: "#4ade80",
     gradient: "bg-linear-to-r from-[#92400e] to-[#86efac]",
   },
+  // Gaigel: Eichel-Terrakotta/Schellen-Gold wie das württembergische Blatt
+  gaigel: {
+    label: "Gaigel",
+    style: makeStyle("#e07a4f", "#facc15"),
+    hex: "#e07a4f",
+    hex2: "#facc15",
+    gradient: "bg-linear-to-r from-[#c2410c] to-[#fde047]",
+  },
   // Imposter: Alarmrot/Verdächtig-Cyan — Among-Us-artige Bluff-Stimmung
   imposter: {
     label: "Imposter",

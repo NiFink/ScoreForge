@@ -461,6 +461,7 @@ export default function MaexleGame({
           lobbyName={state.lobbyName}
           scoreUnit={t.maexle.livesUnit}
           onClose={() => setCelebrationDismissed(true)}
+          rematchState={isHost && !state.olympics ? state : null}
           homeHref={backHref}
           homeLabel={state.olympics ? t.olympics.backToOverview : undefined}
         />

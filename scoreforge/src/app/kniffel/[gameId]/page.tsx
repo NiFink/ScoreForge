@@ -698,6 +698,7 @@ export default function KniffelGame({
           lobbyName={state.lobbyName}
           scoreUnit={t.celebration.pointsLabel}
           onClose={() => setCelebrationDismissed(true)}
+          rematchState={isHost && !state.olympics ? state : null}
           homeHref={backHref}
           homeLabel={state.olympics ? t.olympics.backToOverview : undefined}
         />

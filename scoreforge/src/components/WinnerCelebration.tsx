@@ -7,7 +7,8 @@ import { format, useI18n } from "@/lib/i18n";
 import { themeForGameType } from "@/lib/gameThemes";
 import { computeRanks } from "@/lib/ranking";
 import { PlayerAvatar } from "./PlayerAvatar";
-import type { GameType } from "@/types/gameTypes";
+import { saveRematch, setupHrefForGameType } from "@/lib/games/rematch";
+import type { BaseGameState, GameType } from "@/types/gameTypes";
 import {
   renderShareCard,
   shareOrDownloadImage,
@@ -36,6 +37,9 @@ type WinnerCelebrationProps = {
   // landen.
   homeHref?: string;
   homeLabel?: string;
+  // State des beendeten Spiels: zeigt "Neues Spiel", das zum Setup mit
+  // denselben Spielern + Einstellungen führt (nur für den Host übergeben).
+  rematchState?: BaseGameState | null;
 };
 
 const CONFETTI_COUNT = 46;
@@ -52,6 +56,7 @@ export function WinnerCelebration({
   onClose,
   homeHref = "/",
   homeLabel,
+  rematchState,
 }: WinnerCelebrationProps) {
   const { t } = useI18n();
   const router = useRouter();
@@ -158,6 +163,15 @@ export function WinnerCelebration({
     }
   };
 
+  const handleNewGame = () => {
+    if (!rematchState) {
+      return;
+    }
+
+    saveRematch(rematchState);
+    router.push(setupHrefForGameType(gameType));
+  };
+
   return (
     <div
       style={theme.style}
@@ -238,6 +252,15 @@ export function WinnerCelebration({
           >
             {busy ? t.celebration.preparing : `\u{1F4E4} ${t.celebration.shareImage}`}
           </button>
+          {rematchState ? (
+            <button
+              onClick={handleNewGame}
+              className="bg-(--accent)/15 px-4 py-3 border border-(--accent)/50 rounded-lg font-black text-(--sf-text-strong)"
+              type="button"
+            >
+              {`\u{1F501} ${t.celebration.newGame}`}
+            </button>
+          ) : null}
           <button
             onClick={onClose}
             className="px-4 py-3 border border-(--sf-text)/15 rounded-lg font-bold text-(--sf-text-muted)"

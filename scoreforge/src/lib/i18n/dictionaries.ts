@@ -79,6 +79,8 @@ const de = {
       "Freies Punkteboard für jedes Spiel: Runden eintragen, ScoreForge zählt zusammen.",
     kniffelDescription:
       "Der digitale Kniffel-Block: alle Kategorien, Bonus und Gesamtsumme automatisch berechnet.",
+    gaigelDescription:
+      "Schwäbisches Kartenspiel mit Strichen und Gigackel – optional mit Putzen in der Rückrunde.",
     maexleDescription:
       "Bluff-Würfelspiel mit Leben statt Punkten: Mäxle zählt für dich mit, wer wie viele Leben noch hat.",
     imposterDescription:
@@ -579,6 +581,56 @@ const de = {
     endConditionFirstEliminationHint:
       "Vorbei, sobald die erste Person alle Leben verloren hat.",
   },
+  gaigel: {
+    setupTag: "Gaigel Setup",
+    tag: "Gaigel",
+    lobbyTag: "Gaigel Lobby",
+    modeLabel: "Wie wird gewertet?",
+    modeShort: "Wertung",
+    modeFewest: "Wenigste Striche",
+    modePutzen: "Putzen",
+    modeFewestHint:
+      "Wer eine Runde nicht gewinnt, bekommt einen Strich (I), ohne einzigen Stich einen Gigackel (V = 2 Striche). Am Ende gewinnt, wer die wenigsten Striche hat.",
+    modePutzenHint:
+      "Erst Striche sammeln (Hinrunde), dann in der Rückrunde durch Siege von rechts wieder wegputzen – wer zuerst keine Striche mehr hat, gewinnt.",
+    teamsLabel: "In Teams spielen?",
+    teamsOn: "2 gegen 2",
+    teamsOff: "Jeder für sich",
+    teamsNote: "Teams: {teamA} gegen {teamB}",
+    team1: "Team 1",
+    team2: "Team 2",
+    roundLimitFewest: "Anzahl Runden",
+    roundLimitPutzen: "Runden in der Hinrunde",
+    roundLimitOpen: "Offen",
+    roundLimitOpenHintFewest: "Offen: Der Host beendet das Spiel von Hand.",
+    roundLimitOpenHintPutzen:
+      "Offen: Der Host startet die Rückrunde von Hand.",
+    striche: "Striche",
+    gigackel: "Gigackel",
+    newRound: "Runde eintragen",
+    roundsHeader: "Runden",
+    noRounds: "Noch keine Runde gespielt.",
+    whoWon: "Wer hat gewonnen?",
+    whoGigackel: "Wer hat keinen einzigen Stich gemacht?",
+    whoGigackelHint: "Bekommt einen Gigackel (V = 2 Striche).",
+    deleteRound: "Runde löschen",
+    hinrunde: "Hinrunde",
+    rueckrunde: "Rückrunde · Putzen",
+    roundProgress: "Runde {n} von {total}",
+    startCleanup: "Rückrunde starten",
+    cleanupHint:
+      "Rückrunde: Jeder Sieg putzt von rechts – ein I wird gestrichen. Ein Gigackel (V) ist ganz weg, wenn in der Runde ein anderer einen bekommt, sonst wird er verrissen (V → I).",
+    cleanupNext: "Nächste Runde zählt zur Rückrunde.",
+    endGameButton: "Spiel beenden",
+    resumeGameButton: "Spiel fortsetzen",
+    winnerBanner: "{name} gewinnt mit den wenigsten Strichen!",
+    cleanWinnerBanner: "{name} ist als Erstes strichfrei!",
+    wins: "gewinnt",
+    cleanupBadge: "Putzen",
+    overviewHeader: "Übersicht",
+    roundHistory: "Runden bearbeiten",
+    noTrick: "ohne Stich",
+  },
   partyWords: {
     categoryRandomLabel: "Zufällig (alle Kategorien)",
     categories: {
@@ -850,6 +902,7 @@ const de = {
     shareTie: "Kopf-an-Kopf-Rennen bei {game} auf ScoreForge!",
     pointsLabel: "Punkte",
     rematch: "Weiter geht's",
+    newGame: "Neues Spiel",
   },
   auth: {
     login: "Anmelden",
@@ -986,6 +1039,8 @@ const en: typeof de = {
       "Free-form score board for any game: enter rounds, ScoreForge adds them up.",
     kniffelDescription:
       "The digital Kniffel scorepad: every category, bonus and total calculated automatically.",
+    gaigelDescription:
+      "Swabian card game scored with strokes and Gigackel – optionally with a clean-up second half.",
     maexleDescription:
       "Bluffing dice game, tracked in lives instead of points: Mäxle keeps count of who's still standing.",
     imposterDescription:
@@ -1484,6 +1539,56 @@ const en: typeof de = {
     endConditionFirstEliminationHint:
       "Ends as soon as the first person loses all their lives.",
   },
+  gaigel: {
+    setupTag: "Gaigel setup",
+    tag: "Gaigel",
+    lobbyTag: "Gaigel lobby",
+    modeLabel: "How is it scored?",
+    modeShort: "Scoring",
+    modeFewest: "Fewest strokes",
+    modePutzen: "Clean-up",
+    modeFewestHint:
+      "Everyone who doesn't win a round gets a stroke (I), without a single trick a Gigackel (V = 2 strokes). Whoever has the fewest strokes at the end wins.",
+    modePutzenHint:
+      "First collect strokes (first half), then wipe them off again by winning in the second half – the first one without strokes wins.",
+    teamsLabel: "Play in teams?",
+    teamsOn: "2 vs 2",
+    teamsOff: "Every player for themselves",
+    teamsNote: "Teams: {teamA} vs {teamB}",
+    team1: "Team 1",
+    team2: "Team 2",
+    roundLimitFewest: "Number of rounds",
+    roundLimitPutzen: "Rounds in the first half",
+    roundLimitOpen: "Open",
+    roundLimitOpenHintFewest: "Open: the host ends the game manually.",
+    roundLimitOpenHintPutzen:
+      "Open: the host starts the second half manually.",
+    striche: "Strokes",
+    gigackel: "Gigackel",
+    newRound: "Enter round",
+    roundsHeader: "Rounds",
+    noRounds: "No rounds played yet.",
+    whoWon: "Who won?",
+    whoGigackel: "Who didn't take a single trick?",
+    whoGigackelHint: "Gets a Gigackel (V = 2 strokes).",
+    deleteRound: "Delete round",
+    hinrunde: "First half",
+    rueckrunde: "Second half · Clean-up",
+    roundProgress: "Round {n} of {total}",
+    startCleanup: "Start second half",
+    cleanupHint:
+      "Second half: every win wipes from the right – an I is struck. A Gigackel (V) disappears completely if someone else gets one that round, otherwise it is torn (V → I).",
+    cleanupNext: "The next round counts towards the second half.",
+    endGameButton: "End game",
+    resumeGameButton: "Resume game",
+    winnerBanner: "{name} wins with the fewest strokes!",
+    cleanWinnerBanner: "{name} is the first without strokes!",
+    wins: "wins",
+    cleanupBadge: "Clean-up",
+    overviewHeader: "Overview",
+    roundHistory: "Edit rounds",
+    noTrick: "no trick",
+  },
   partyWords: {
     categoryRandomLabel: "Random (all categories)",
     categories: {
@@ -1756,6 +1861,7 @@ const en: typeof de = {
     shareTie: "Neck-and-neck finish in {game} on ScoreForge!",
     pointsLabel: "points",
     rematch: "Keep playing",
+    newGame: "New game",
   },
   auth: {
     login: "Log in",

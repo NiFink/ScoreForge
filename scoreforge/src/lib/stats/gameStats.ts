@@ -11,11 +11,18 @@ import {
 } from "@/features/binokel/utils";
 import { getRoundScore, isRoundComplete as isWizardRoundComplete } from "@/features/wizard/utils";
 import { getOlympicsTotals } from "@/features/olympics/utils";
+import {
+  getGaigelParties,
+  getGaigelTallies,
+  isGaigelGameOver,
+  rankGaigelParties,
+} from "@/features/gaigel/utils";
 import type {
   BaseGameState,
   BinokelState,
   DoomlingsScores,
   DoomlingsState,
+  GaigelState,
   GameType,
   ImposterState,
   KniffelState,
@@ -157,6 +164,12 @@ export function computeGameStats(
       return statsForBinokel(state as BinokelState);
     case "olympics":
       return statsForOlympics(state as OlympicsState);
+    case "gaigel":
+      // Weniger Striche = besser - passt nicht zum "Höchstpunktzahl"-Schnitt.
+      return {
+        finished: isGaigelGameOver(state as GaigelState),
+        topScore: null,
+      };
     default:
       return { finished: false, topScore: null };
   }
@@ -334,6 +347,30 @@ export function resolveGameResult(
         finished,
         winner: finished ? pickWinner(entries) : null,
         players: s.players.map((player) => player.name),
+      };
+    }
+    case "gaigel": {
+      const s = state as GaigelState;
+      const finished = isGaigelGameOver(s);
+      const parties = getGaigelParties(s.players, s.teams);
+      const tallies = getGaigelTallies(s.rounds ?? [], parties);
+      const ranked = rankGaigelParties(parties, tallies);
+      const best = ranked[0];
+      // Gleichstand bei Strichen UND Gigackel -> alle Besten gemeinsam.
+      const winners = best
+        ? ranked.filter(
+            (party) =>
+              tallies[party.id]?.striche === tallies[best.id]?.striche &&
+              tallies[party.id]?.gigackel === tallies[best.id]?.gigackel,
+          )
+        : [];
+      return {
+        finished,
+        winner:
+          finished && winners.length > 0
+            ? winners.map((party) => party.name).join(" & ")
+            : null,
+        players: parties.map((party) => party.name),
       };
     }
     default:

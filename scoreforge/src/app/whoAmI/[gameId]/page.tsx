@@ -729,6 +729,7 @@ export default function WhoAmIGame({
           lobbyName={state.lobbyName}
           scoreUnit={t.common.points}
           onClose={() => setCelebrationDismissed(true)}
+          rematchState={isHost && !state.olympics ? state : null}
         />
       ) : null}
     </main>

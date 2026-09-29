@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 
 import { getClientId } from "@/lib/clientId";
 import { createGame } from "@/lib/games/createGame";
+import { rematchPlayers, useRematchPrefill } from "@/lib/games/rematch";
 import { colorOptions } from "@/lib/colors";
 import { useI18n } from "@/lib/i18n";
 import { hasDuplicateNames } from "@/lib/playerValidation";
@@ -48,6 +49,17 @@ export default function WhoAmISetup() {
   const [players, setPlayers] = useState<Player[]>(() => createPlayers(4));
   const [lobbyName, setLobbyName] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useRematchPrefill<WhoAmIState>("whoAmI", (previous) => {
+    setPlayerCount(previous.players.length);
+    setPlayers(rematchPlayers(previous.players));
+    setWordMode(previous.wordMode);
+    setCategoryKey(previous.categoryKey);
+    setEveryoneActsAsHost(previous.everyoneActsAsHost ?? false);
+    setDeviceMode(previous.deviceMode);
+    setWriteMode(previous.writeMode);
+    setLobbyName(previous.lobbyName ?? "");
+  });
 
   const allNamesFilled = players.every((player) => player.name.trim());
   const duplicateNames = hasDuplicateNames(players);

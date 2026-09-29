@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 
 import { getClientId } from "@/lib/clientId";
 import { createGame } from "@/lib/games/createGame";
+import { rematchPlayers, useRematchPrefill } from "@/lib/games/rematch";
 import { baseColorOptions as colorOptions } from "@/lib/colors";
 import { useI18n } from "@/lib/i18n";
 import { hasDuplicateNames } from "@/lib/playerValidation";
@@ -65,6 +66,24 @@ export default function OlympicsSetup() {
   const [players, setPlayers] = useState<Player[]>(() => createPlayers(4));
   const [lobbyName, setLobbyName] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useRematchPrefill<OlympicsState>("olympics", (previous) => {
+    setPlayerCount(previous.players.length);
+    setPlayers(rematchPlayers(previous.players));
+    setScoringMode(previous.scoringMode);
+    // Nur Aufbau übernehmen - Disziplin-Spiele und Ergebnisse starten neu.
+    setDisciplines(
+      previous.disciplines.map((discipline) => ({
+        id: discipline.id,
+        type: discipline.type,
+        label: discipline.label,
+        settings: discipline.settings,
+      })),
+    );
+    setDeviceMode(previous.deviceMode);
+    setWriteMode(previous.writeMode);
+    setLobbyName(previous.lobbyName ?? "");
+  });
   const [settingsDisciplineId, setSettingsDisciplineId] = useState<string | null>(
     null,
   );

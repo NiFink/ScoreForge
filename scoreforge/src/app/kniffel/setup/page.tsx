@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 
 import { getClientId } from "@/lib/clientId";
 import { createGame } from "@/lib/games/createGame";
+import { rematchPlayers, useRematchPrefill } from "@/lib/games/rematch";
 import { colorOptions } from "@/lib/colors";
 import { useI18n } from "@/lib/i18n";
 import { hasDuplicateNames } from "@/lib/playerValidation";
@@ -40,6 +41,14 @@ export default function KniffelSetup() {
   const [players, setPlayers] = useState<Player[]>(() => createPlayers(4));
   const [lobbyName, setLobbyName] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useRematchPrefill<KniffelState>("kniffel", (previous) => {
+    setPlayerCount(previous.players.length);
+    setPlayers(rematchPlayers(previous.players));
+    setDeviceMode(previous.deviceMode);
+    setWriteMode(previous.writeMode);
+    setLobbyName(previous.lobbyName ?? "");
+  });
 
   const allNamesFilled = players.every((player) => player.name.trim());
   const duplicateNames = hasDuplicateNames(players);

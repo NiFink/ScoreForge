@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 
 import { getClientId } from "@/lib/clientId";
 import { createGame } from "@/lib/games/createGame";
+import { rematchPlayers, useRematchPrefill } from "@/lib/games/rematch";
 import { baseColorOptions as colorOptions } from "@/lib/colors";
 import { useI18n } from "@/lib/i18n";
 import { hasDuplicateNames } from "@/lib/playerValidation";
@@ -45,6 +46,16 @@ export default function WizardSetup() {
   const [players, setPlayers] = useState<Player[]>(() => createPlayers(3));
   const [lobbyName, setLobbyName] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useRematchPrefill<GameState>("wizard", (previous) => {
+    setPlayerCount(previous.players.length);
+    setPlayers(rematchPlayers(previous.players));
+    setMode(previous.mode ?? "standard");
+    setSpecialCards(previous.specialCards ?? []);
+    setDeviceMode(previous.deviceMode);
+    setWriteMode(previous.writeMode);
+    setLobbyName(previous.lobbyName ?? "");
+  });
 
   const rounds = useMemo(() => roundMap[playerCount] || 10, [playerCount]);
   const allNamesFilled = players.every((player) => player.name.trim());

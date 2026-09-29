@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 
 import { getClientId } from "@/lib/clientId";
 import { createGame } from "@/lib/games/createGame";
+import { rematchPlayers, useRematchPrefill } from "@/lib/games/rematch";
 import { baseColorOptions as colorOptions } from "@/lib/colors";
 import { useI18n } from "@/lib/i18n";
 import { hasDuplicateNames } from "@/lib/playerValidation";
@@ -53,6 +54,16 @@ export default function DoomlingsSetup() {
   const [players, setPlayers] = useState<Player[]>(() => createPlayers(3));
   const [lobbyName, setLobbyName] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useRematchPrefill<DoomlingsState>("doomlings", (previous) => {
+    setPlayerCount(previous.players.length);
+    setPlayers(rematchPlayers(previous.players));
+    setAddons(previous.addons ?? []);
+    setSecretScoring(previous.secretScoring ?? false);
+    setDeviceMode(previous.deviceMode);
+    setWriteMode(previous.writeMode);
+    setLobbyName(previous.lobbyName ?? "");
+  });
 
   const allNamesFilled = players.every((player) => player.name.trim());
   const duplicateNames = hasDuplicateNames(players);

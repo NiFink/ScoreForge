@@ -35,6 +35,18 @@
   --foreground: var(--sf-text-strong);
 }
 
+/* Tag-Modus: die Spiel-Akzentfarben sind für dunklen Hintergrund gewählt
+   (Binokels Akzent 2 ist z.B. fast weiß). Als Schriftfarbe werden sie daher
+   abgedunkelt, damit Text auf hellem Grund lesbar bleibt - Flächen/Rahmen
+   behalten die Originalfarbe. */
+:root[data-theme="light"] .text-\(--accent\) {
+  color: color-mix(in srgb, var(--accent) 70%, #16110a);
+}
+
+:root[data-theme="light"] .text-\(--accent-2\) {
+  color: color-mix(in srgb, var(--accent-2) 40%, #16110a);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

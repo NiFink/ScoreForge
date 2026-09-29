@@ -122,6 +122,13 @@ export function useGameCatalog(): GameEntry[] {
       category: "scoreboard",
     },
     {
+      title: "Gaigel",
+      href: "/gaigel/setup",
+      theme: gameThemes.gaigel,
+      description: t.home.gaigelDescription,
+      category: "scoreboard",
+    },
+    {
       title: "Universal",
       href: "/universal/setup",
       theme: gameThemes.universal,

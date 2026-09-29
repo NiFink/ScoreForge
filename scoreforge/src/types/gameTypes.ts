@@ -21,7 +21,8 @@ export type GameType =
   | "imposter"
   | "whoAmI"
   | "wordle"
-  | "olympics";
+  | "olympics"
+  | "gaigel";
 
 export type BaseGameState = {
   gameType?: GameType;
@@ -172,6 +173,42 @@ export type BinokelParty = {
   name: string;
   color: string;
   memberIds: string[];
+};
+
+// --- Gaigel (schwäbisches Kartenspiel, gezählt mit Strichen) ---
+//
+// Pro Runde wird nur eingetragen, wer gewonnen hat: alle anderen bekommen
+// einen Strich (I). Wer in der Runde keinen einzigen Stich gemacht hat,
+// bekommt stattdessen einen "Gigackel" (V, zählt 2 Striche). Bei 4 Spielern optional in Teams (1+3 gegen
+// 2+4, wie bei Binokel) - dann zählen Striche pro Team.
+
+// "fewest" = wer am Ende die wenigsten Striche hat, gewinnt.
+// "putzen" = nach der Hinrunde folgt die Rückrunde: jeder Sieg streicht einen
+//            eigenen Strich weg - wer zuerst keine Striche mehr hat, gewinnt.
+export type GaigelMode = "fewest" | "putzen";
+
+export type GaigelRound = {
+  winnerPartyId: string;
+  // Parteien, die in dieser Runde keinen einzigen Stich gemacht haben.
+  gigackelPartyIds: string[];
+  // Runde der Rückrunde (nur Modus "putzen"): der Sieger putzt einen Strich
+  // weg, die anderen bekommen keinen. Wird beim Anlegen festgehalten, damit
+  // sich die Wertung beim späteren Bearbeiten nicht verschiebt.
+  cleanup?: boolean;
+};
+
+export type GaigelState = BaseGameState & {
+  gameType: "gaigel";
+  phase: "lobby" | "playing" | "finished";
+  mode: GaigelMode;
+  // Nur bei genau 4 Spielern möglich.
+  teams: boolean;
+  // "fewest": Gesamtzahl Runden (null = offen, Host beendet von Hand).
+  // "putzen": Runden der Hinrunde, danach startet automatisch die Rückrunde.
+  roundLimit: number | null;
+  // "putzen": Host hat die Rückrunde vorzeitig von Hand gestartet.
+  cleanupStarted?: boolean;
+  rounds: GaigelRound[];
 };
 
 // --- Universal (freies Punkteboard für beliebige Spiele) ---

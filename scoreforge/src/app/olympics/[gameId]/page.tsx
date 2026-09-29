@@ -621,6 +621,7 @@ export default function OlympicsGame({
           lobbyName={state.lobbyName}
           scoreUnit={t.celebration.pointsLabel}
           onClose={() => setCelebrationDismissed(true)}
+          rematchState={isHost && !state.olympics ? state : null}
         />
       ) : null}
     </main>

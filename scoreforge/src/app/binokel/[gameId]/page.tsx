@@ -24,6 +24,7 @@ import type {
   WriteMode,
 } from "@/types/gameTypes";
 import {
+  CONCEDE_BONUS,
   getBinokelTotals,
   getParties,
   isRoundComplete,
@@ -663,16 +664,13 @@ export default function BinokelGame({
                           {parties.map((party) => {
                             const isBidder =
                               party.id === round.bidderPartyId;
-                            // Bei Abgeben ist das Ergebnis der anderen
-                            // Parteien schon "Gemeldetes + Bonus" (siehe
-                            // scoreBinokelRound) — hier direkt aus den
-                            // berechneten Ergebnissen übernehmen, damit die
-                            // Anzeige nie vom tatsächlichen Punktestand
-                            // abweicht.
+                            // Bei Abgeben steht bei den anderen Parteien nur
+                            // der Bonus — ihr Gemeldetes zeigt schon die
+                            // Zeile darüber, die neue Summe enthält beides.
                             const content = isBidder
                               ? `−${round.bid ?? 0}`
                               : round.conceded
-                                ? `+${results?.[party.id]?.points ?? 0}`
+                                ? `+${CONCEDE_BONUS}`
                                 : "";
 
                             return (
@@ -788,6 +786,7 @@ export default function BinokelGame({
           lobbyName={state.lobbyName}
           scoreUnit={t.celebration.pointsLabel}
           onClose={() => setCelebrationDismissed(true)}
+          rematchState={isHost && !state.olympics ? state : null}
         />
       ) : null}
     </main>
