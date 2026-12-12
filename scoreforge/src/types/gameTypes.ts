@@ -22,7 +22,8 @@ export type GameType =
   | "whoAmI"
   | "wordle"
   | "olympics"
-  | "gaigel";
+  | "gaigel"
+  | "phase10";
 
 export type BaseGameState = {
   gameType?: GameType;
@@ -209,6 +210,48 @@ export type GaigelState = BaseGameState & {
   // "putzen": Host hat die Rückrunde vorzeitig von Hand gestartet.
   cleanupStarted?: boolean;
   rounds: GaigelRound[];
+};
+
+// --- Phase 10 (Rommé-Variante von Mattel) ---
+//
+// Pro Hand wird festgehalten, wer rausgegangen ist, wer seine Phase gelegt
+// hat und wie viele Strafpunkte jeder noch auf der Hand hatte (1-9 = 5,
+// 10-12 = 10, Aussetzer = 15, Joker = 25). Die aktuelle Phase eines Spielers
+// wird daraus abgeleitet, nicht gespeichert - so bleibt Bearbeiten konsistent.
+
+// "classic" = wer zuerst alle Phasen schafft, gewinnt (offizielle Regel).
+// "fixedHands" = offizielle Variante: so viele Hände wie Phasen, alle rücken
+//                jede Hand eine Phase weiter, niedrigste Punkte gewinnen.
+export type Phase10Mode = "classic" | "fixedHands";
+
+// Kartenanzahl auf der Hand, aus der der Schnellrechner die Punkte bildet.
+export type Phase10CardCounts = {
+  low: number; // 1-9   -> je 5
+  high: number; // 10-12 -> je 10
+  skip: number; // Aussetzer -> je 15
+  wild: number; // Joker -> je 25
+};
+
+export type Phase10Round = {
+  // Wer zuerst alle Karten losgeworden ist (bekommt 0 Punkte).
+  wentOutId: string;
+  // playerId -> hat in dieser Hand seine Phase ausgelegt.
+  completed: Record<string, boolean>;
+  // playerId -> Strafpunkte dieser Hand.
+  points: Record<string, number>;
+  // Optional: per Schnellrechner gezählte Karten (zum späteren Bearbeiten).
+  cards?: Record<string, Phase10CardCounts>;
+};
+
+export type Phase10State = BaseGameState & {
+  gameType: "phase10";
+  phase: "lobby" | "playing" | "finished";
+  mode: Phase10Mode;
+  // Offizielle Variante: nur die geraden Phasen 2, 4, 6, 8, 10.
+  evenOnly: boolean;
+  // Index (in players) des Gebers der ersten Hand; wandert danach nach links.
+  startDealerIndex: number;
+  rounds: Phase10Round[];
 };
 
 // --- Universal (freies Punkteboard für beliebige Spiele) ---

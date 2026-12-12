@@ -17,6 +17,10 @@ import {
   isGaigelGameOver,
   rankGaigelParties,
 } from "@/features/gaigel/utils";
+import {
+  isPhase10GameOver,
+  rankPhase10,
+} from "@/features/phase10/utils";
 import type {
   BaseGameState,
   BinokelState,
@@ -28,6 +32,7 @@ import type {
   KniffelState,
   MaexleState,
   OlympicsState,
+  Phase10State,
   UniversalState,
 } from "@/types/gameTypes";
 import type { GameState as WizardState } from "@/types/wizardTypes";
@@ -168,6 +173,12 @@ export function computeGameStats(
       // Weniger Striche = besser - passt nicht zum "Höchstpunktzahl"-Schnitt.
       return {
         finished: isGaigelGameOver(state as GaigelState),
+        topScore: null,
+      };
+    case "phase10":
+      // Strafpunkte: weniger = besser - passt nicht zum Höchstpunktzahl-Schnitt.
+      return {
+        finished: isPhase10GameOver(state as Phase10State),
         topScore: null,
       };
     default:
@@ -371,6 +382,19 @@ export function resolveGameResult(
             ? winners.map((party) => party.name).join(" & ")
             : null,
         players: parties.map((party) => party.name),
+      };
+    }
+    case "phase10": {
+      const s = state as Phase10State;
+      const finished = isPhase10GameOver(s);
+      const winners = rankPhase10(s).filter((entry) => entry.rank === 1);
+      return {
+        finished,
+        winner:
+          finished && winners.length > 0
+            ? winners.map((entry) => entry.player.name).join(" & ")
+            : null,
+        players: s.players.map((player) => player.name),
       };
     }
     default:
