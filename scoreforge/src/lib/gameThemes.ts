@@ -89,6 +89,14 @@ export const gameThemes: Record<GameThemeKey, GameTheme> = {
     hex2: "#facc15",
     gradient: "bg-linear-to-r from-[#c2410c] to-[#fde047]",
   },
+  // Phase 10: Kartengrün/Kartengelb aus dem Phase-10-Deck
+  phase10: {
+    label: "Phase 10",
+    style: makeStyle("#22c55e", "#facc15"),
+    hex: "#22c55e",
+    hex2: "#facc15",
+    gradient: "bg-linear-to-r from-[#15803d] to-[#fde047]",
+  },
   // Imposter: Alarmrot/Verdächtig-Cyan — Among-Us-artige Bluff-Stimmung
   imposter: {
     label: "Imposter",

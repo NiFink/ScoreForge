@@ -29,7 +29,6 @@ export type GameEntry = {
 export const UNIVERSAL_ALIAS_GAMES = [
   "Uno",
   "Skyjo",
-  "Phase 10",
   "Mau-Mau",
   "Rommé",
   "Canasta",
@@ -126,6 +125,13 @@ export function useGameCatalog(): GameEntry[] {
       href: "/gaigel/setup",
       theme: gameThemes.gaigel,
       description: t.home.gaigelDescription,
+      category: "scoreboard",
+    },
+    {
+      title: "Phase 10",
+      href: "/phase10/setup",
+      theme: gameThemes.phase10,
+      description: t.home.phase10Description,
       category: "scoreboard",
     },
     {

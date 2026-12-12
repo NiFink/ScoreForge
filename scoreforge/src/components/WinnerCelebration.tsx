@@ -40,6 +40,10 @@ type WinnerCelebrationProps = {
   // State des beendeten Spiels: zeigt "Neues Spiel", das zum Setup mit
   // denselben Spielern + Einstellungen führt (nur für den Host übergeben).
   rematchState?: BaseGameState | null;
+  // Optional vorberechnete Plätze (gleiche Länge wie standings). Nötig, wenn
+  // die Reihenfolge nicht allein an der Punktzahl hängt - z.B. Phase 10, wo
+  // erst die geschafften Phasen zählen und dann die Punkte.
+  ranks?: number[];
 };
 
 const CONFETTI_COUNT = 46;
@@ -57,6 +61,7 @@ export function WinnerCelebration({
   homeHref = "/",
   homeLabel,
   rematchState,
+  ranks: ranksOverride,
 }: WinnerCelebrationProps) {
   const { t } = useI18n();
   const router = useRouter();
@@ -64,10 +69,12 @@ export function WinnerCelebration({
   const [busy, setBusy] = useState(false);
 
   const winner = standings[0] ?? null;
-  const isTie =
-    standings.length > 1 && standings[0].score === standings[1].score;
   // Punktgleiche Spieler teilen sich den Platz (1224-Ranking).
-  const ranks = computeRanks(standings.map((entry) => entry.score));
+  const ranks =
+    ranksOverride && ranksOverride.length === standings.length
+      ? ranksOverride
+      : computeRanks(standings.map((entry) => entry.score));
+  const isTie = standings.length > 1 && ranks[1] === 1;
 
   const title = isTie
     ? t.celebration.tieTitle
